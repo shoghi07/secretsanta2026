@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pine: #0e3b2e;
+  --color-pine-deep: #072219;
+  --color-pine-soft: #1d5341;
+  --color-berry: #b4232f;
+  --color-berry-deep: #8c1823;
+  --color-paper: #f7f0e1;
+  --color-paper-dark: #ecdfc4;
+  --color-ink: #231d17;
+  --color-ink-soft: #5c5045;
+  --color-gold: #d4ad57;
+  --color-snow: #fffdf8;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-type: "Special Elite", "Courier New", monospace;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-pine-deep);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #1d5341 0%, transparent 60%),
+    radial-gradient(800px 500px at 100% 100%, #0e3b2e 0%, transparent 70%),
+    var(--color-pine-deep);
+}
+
+/* Paper texture for dossier cards */
+.paper {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(rgba(120, 90, 40, 0.06) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0.02));
+  background-size: 4px 4px, 100% 100%;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 20px 40px -20px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* Rubber stamp */
+.stamp {
+  font-family: var(--font-type);
+  color: var(--color-berry);
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  padding: 0.15rem 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  opacity: 0.85;
+  mix-blend-mode: multiply;
+  display: inline-block;
+}
+
+.stamp-in {
+  animation: stamp-in 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes stamp-in {
+  from {
+    transform: rotate(-6deg) scale(2.4);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-6deg) scale(1);
+    opacity: 0.85;
+  }
+}
+
+/* Typed field: underline only, like filling in a form on paper */
+.field {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px dashed rgba(35, 29, 23, 0.35);
+  padding: 0.55rem 0.1rem;
+  font-size: 1rem;
+  color: var(--color-ink);
+  outline: none;
+  transition: border-color 150ms;
+}
+.field:focus {
+  border-bottom: 1.5px solid var(--color-berry);
+}
+.field::placeholder {
+  color: rgba(92, 80, 69, 0.55);
+}
+textarea.field {
+  resize: none;
+  min-height: 2.75rem;
+}
+
+/* Snowfall */
+.snow {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+.flake {
+  position: absolute;
+  top: -10px;
+  border-radius: 9999px;
+  background: rgba(255, 253, 248, 0.85);
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes fall {
+  to {
+    transform: translate3d(var(--drift, 20px), 110vh, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    display: none;
+  }
+  .stamp-in {
+    animation: none;
+  }
+}
+
+/* String lights along the top */
+.lights {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0.5rem;
+}
+.lights span {
+  width: 8px;
+  height: 12px;
+  border-radius: 50% 50% 45% 45%;
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    filter: brightness(1.15);
+  }
+  50% {
+    opacity: 0.45;
+    filter: brightness(0.8);
+  }
+}
+
+@media print {
+  body {
+    background: white !important;
+  }
+  .no-print,
+  .snow {
+    display: none !important;
+  }
+}
