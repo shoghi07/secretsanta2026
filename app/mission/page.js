@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearSession, readSession } from "@/lib/api";
 import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS, WISH_SLOTS } from "@/lib/questions";
-import { AutoTextarea, Button, Card, ErrorNote, Field, Masthead, Shell } from "@/components/ui";
+import { AutoTextarea, Button, Card, ErrorNote, Field, Masthead, Postmark, Shell, Stamp } from "@/components/ui";
+import { WaxSeal } from "@/components/art";
+import { play } from "@/lib/sound";
 import Hub from "@/components/Hub";
 
 const STEPS = ["Briefing", "Your file", "Informant report", "Wishlist", "Review"];
@@ -26,6 +28,7 @@ export default function Mission() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [savedAt, setSavedAt] = useState(null);
+  const [mailing, setMailing] = useState(false);
 
   const hydrate = useCallback((d) => {
     setData(d);
@@ -97,17 +100,24 @@ export default function Mission() {
   }
 
   async function next() {
-    if (stepErrors[step]) return setError(stepErrors[step]);
+    if (stepErrors[step]) return play("nope"), setError(stepErrors[step]);
     if (step >= 1) {
       const ok = await save(false);
       if (!ok) return;
     }
+    if (step === 3 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setError("");
+      setMailing(true);
+      return;
+    }
     setError("");
+    play(step === 0 ? "accept" : step === 1 ? "telegraph" : "page");
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function back() {
+    play("page");
     setError("");
     setStep((s) => Math.max(s - 1, 0));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -117,10 +127,12 @@ export default function Mission() {
     const firstBad = [1, 2, 3].find((s) => stepErrors[s]);
     if (firstBad) {
       setStep(firstBad);
+      play("nope");
       return setError(stepErrors[firstBad]);
     }
     const ok = await save(true);
     if (ok) {
+      play("stamp");
       setEditing(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -149,7 +161,7 @@ export default function Mission() {
     return (
       <Shell>
         <Masthead />
-        <p className="text-center font-type text-snow/70">Retrieving your file…</p>
+        <p className="text-center font-type text-sky-ink">Retrieving your file…</p>
       </Shell>
     );
   }
@@ -180,7 +192,8 @@ export default function Mission() {
           {step === 0 && <Briefing data={data} />}
 
           {step === 1 && (
-            <Card>
+            <Card airmail>
+              <IdCard agent={data.agent} />
               <StepHead n="01" title="Your file" sub="HQ turns these into clues for whoever's gifting you. Keep it light and true." />
               <div className="mt-6 grid gap-6">
                 {ABOUT_QUESTIONS.map((q) => (
@@ -220,9 +233,13 @@ export default function Mission() {
                 </Card>
               ) : (
                 targets.map((t) => (
-                  <Card key={t.slot}>
+                  <Card key={t.slot} tone="telegram">
+                    <div className="-mx-5 -mt-6 mb-4 flex items-center justify-between gap-3 border-b-2 border-ink/70 px-5 py-2 font-type text-[11px] uppercase tracking-[0.3em] text-ink sm:-mx-7 sm:px-7">
+                      <span>North Pole Telegraph</span>
+                      <span>No. {String(t.slot).padStart(3, "0")}</span>
+                    </div>
                     <div className="flex items-baseline justify-between gap-3">
-                      <p className="font-type text-xs uppercase tracking-[0.25em] text-ink-soft">Target {t.slot} of 2</p>
+                      <p className="font-type text-xs uppercase tracking-[0.25em] text-ink-soft">To: HQ · Re: target {t.slot} of 2</p>
                       <span className="stamp text-[10px]">Classified</span>
                     </div>
                     <h3 className="mt-1 font-display text-3xl font-bold text-ink">{t.name}</h3>
@@ -238,6 +255,7 @@ export default function Mission() {
                         </Field>
                       ))}
                     </div>
+                    <p className="mt-5 text-right font-type text-xs tracking-[0.3em] text-ink-soft">STOP. ENDS. STOP.</p>
                   </Card>
                 ))
               )}
@@ -245,49 +263,36 @@ export default function Mission() {
           )}
 
           {step === 3 && (
-            <div className="grid gap-5">
+            <div className="grid gap-6">
               <Card>
                 <StepHead
                   n="03"
                   title="Your wishlist"
-                  sub={`Three things you'd love, each within ${s.budget || "the budget"}. Your Santa starts with only the vague hints and has to earn the rest.`}
+                  sub={`Three postcards to Santa, one wish on each, each within ${s.budget || "the budget"}. Your Santa only sees the vague hints at first and has to earn the rest.`}
                 />
               </Card>
               {wishes.map((w, i) => (
-                <Card key={w.idx}>
-                  <p className="font-type text-xs uppercase tracking-[0.25em] text-ink-soft">Wish {w.idx}</p>
-                  <div className="mt-4 grid gap-6">
-                    <Field label="The exact item">
-                      <AutoTextarea
-                        value={w.item}
-                        placeholder="e.g. A ceramic mug warmer, matte white"
-                        maxLength={200}
-                        onChange={(v) => setWishes((ws) => ws.map((x, j) => (j === i ? { ...x, item: v } : x)))}
-                      />
-                    </Field>
-                    <Field label="A vague hint for your Santa" help="Something that points at it without giving it away.">
-                      <AutoTextarea
-                        value={w.hint}
-                        placeholder="e.g. Something for slow Sunday mornings"
-                        maxLength={160}
-                        onChange={(v) => setWishes((ws) => ws.map((x, j) => (j === i ? { ...x, hint: v } : x)))}
-                      />
-                    </Field>
-                    <Field label="Link (optional)">
-                      <input
-                        className="field"
-                        type="url"
-                        inputMode="url"
-                        value={w.link}
-                        placeholder="https://"
-                        onChange={(e) => setWishes((ws) => ws.map((x, j) => (j === i ? { ...x, link: e.target.value } : x)))}
-                      />
-                    </Field>
-                  </div>
-                </Card>
+                <WishPostcard
+                  key={w.idx}
+                  wish={w}
+                  i={i}
+                  agent={data.agent}
+                  onChange={(k, v) => setWishes((ws) => ws.map((x, j) => (j === i ? { ...x, [k]: v } : x)))}
+                />
               ))}
             </div>
           )}
+
+          {mailing ? (
+            <SendToSanta
+              wishes={wishes}
+              onDone={() => {
+                setMailing(false);
+                setStep(4);
+                window.scrollTo({ top: 0 });
+              }}
+            />
+          ) : null}
 
           {step === 4 && (
             <Review about={about} reports={reports} targets={targets} wishes={wishes} onJump={(n) => setStep(n)} />
@@ -295,7 +300,7 @@ export default function Mission() {
 
           <ErrorNote>{error}</ErrorNote>
 
-          <div className="sticky bottom-3 z-20 mt-6 flex items-center gap-3 rounded-lg bg-pine-deep/80 p-2 backdrop-blur">
+          <div className="sticky bottom-3 z-20 mt-6 flex items-center gap-3 rounded-lg bg-night/85 p-2 shadow-lg backdrop-blur">
             {step > 0 ? (
               <Button variant="light" onClick={back} disabled={saving}>
                 Back
@@ -303,25 +308,25 @@ export default function Mission() {
             ) : null}
             {step < 4 ? (
               <Button className="flex-1" onClick={next} disabled={saving || !intakeOpen}>
-                {saving ? "Saving…" : step === 0 ? "Accept the mission" : "Save and continue"}
+                {saving ? "Saving…" : step === 0 ? "Accept the mission" : step === 3 ? "Seal and send to Santa" : "Save and continue"}
               </Button>
             ) : (
               <Button className="flex-1" onClick={submit} disabled={saving || !intakeOpen}>
-                {saving ? "Filing…" : "File my report"}
+                {saving ? "Posting…" : "Post my report to HQ"}
               </Button>
             )}
           </div>
           {savedAt && step > 0 ? (
-            <p className="mt-2 text-center text-xs text-snow/50">
+            <p className="mt-2 text-center text-xs text-sky-ink">
               Draft saved {savedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
             </p>
           ) : null}
-          {!intakeOpen ? <p className="mt-2 text-center text-sm text-gold">Intake is closed. HQ can reopen it if needed.</p> : null}
+          {!intakeOpen ? <p className="mt-2 text-center text-sm font-semibold text-sky-ink">Intake is closed. HQ can reopen it if needed.</p> : null}
         </>
       )}
 
       <div className="mt-10 text-center">
-        <button onClick={signOut} className="text-xs text-snow/50 underline underline-offset-4 hover:text-snow">
+        <button onClick={signOut} className="text-xs text-sky-ink underline underline-offset-4 hover:opacity-80">
           Not {data.agent.name}? Sign out
         </button>
       </div>
@@ -334,10 +339,10 @@ function Progress({ step }) {
     <div className="mb-5">
       <div className="flex gap-1.5">
         {STEPS.map((label, i) => (
-          <div key={label} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-gold" : "bg-snow/15"}`} />
+          <div key={label} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-sky-accent" : "bg-sky-ink/20"}`} />
         ))}
       </div>
-      <p className="mt-2 text-center font-type text-xs uppercase tracking-[0.25em] text-snow/70">
+      <p className="mt-2 text-center font-type text-xs uppercase tracking-[0.25em] text-sky-ink">
         Step {step + 1} of {STEPS.length} · {STEPS[step]}
       </p>
     </div>
@@ -357,7 +362,7 @@ function StepHead({ n, title, sub }) {
 function Briefing({ data }) {
   const s = data.settings || {};
   return (
-    <Card>
+    <Card airmail>
       <div className="absolute right-4 top-5">
         <span className="stamp text-xs">Eyes only</span>
       </div>
@@ -438,9 +443,9 @@ function Review({ about, reports, targets, wishes, onJump }) {
           ))}
         </Card>
       ))}
-      <Card>
+      <Card airmail>
         <div className="flex items-baseline justify-between">
-          <h3 className="font-display text-xl font-bold">Wishlist</h3>
+          <h3 className="font-display text-xl font-bold">Postcards to Santa</h3>
           <Edit n={3} />
         </div>
         {wishes.map((w) => (
@@ -455,13 +460,14 @@ function Filed({ data, intakeOpen, onEdit }) {
   const s = data.settings || {};
   const when = new Date(data.submitted_at);
   return (
-    <Card className="text-center">
-      <div className="py-4">
-        <span className="stamp stamp-in text-3xl">Filed</span>
+    <Card airmail className="text-center">
+      <div className="relative flex items-center justify-center py-4">
+        <Postmark date={when} size={84} className="absolute left-1/2 top-1/2 -translate-x-[70%] -translate-y-1/2 opacity-60" label="DELIVERED TO HQ · NORTH POLE ·" />
+        <span className="stamp stamp-in relative text-3xl">Posted</span>
       </div>
       <h2 className="mt-4 font-display text-3xl font-bold text-ink">Report received, Agent {data.agent.name}.</h2>
       <p className="mx-auto mt-3 max-w-sm text-[15px] text-ink-soft">
-        HQ has your file, your intel and your wishlist. Act natural. Say nothing. Your dossier arrives at the draw.
+        HQ has your file, your intel and your postcard to Santa. Act natural. Say nothing. Your dossier arrives by return post at the draw.
       </p>
       <p className="mt-4 font-type text-xs uppercase tracking-[0.2em] text-ink-soft">
         Filed {when.toLocaleDateString([], { day: "numeric", month: "short" })} at{" "}
@@ -481,5 +487,185 @@ function Filed({ data, intakeOpen, onEdit }) {
         </Button>
       ) : null}
     </Card>
+  );
+}
+
+function IdCard({ agent }) {
+  return (
+    <div className="-mx-5 -mt-6 mb-6 flex items-center gap-4 border-b-2 border-dashed border-ink/20 bg-pine px-5 py-4 text-snow sm:-mx-7 sm:px-7">
+      <div className="relative flex h-16 w-14 shrink-0 items-end justify-center overflow-hidden rounded-sm bg-paper">
+        <svg viewBox="0 0 56 64" className="h-full w-full" aria-hidden>
+          <path d="M8 22 L28 2 L40 18 Z" fill="#b4232f" />
+          <circle cx="40" cy="18" r="4" fill="#fffdf8" />
+          <rect x="10" y="20" width="36" height="6" rx="3" fill="#fffdf8" />
+          <circle cx="28" cy="36" r="11" fill="#5c5045" opacity="0.35" />
+          <path d="M6 64 Q28 40 50 64 Z" fill="#5c5045" opacity="0.35" />
+        </svg>
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-type text-[10px] uppercase tracking-[0.3em] text-gold">Staff ID · North Pole Post Office</p>
+        <p className="mt-1 break-words font-display text-2xl font-bold leading-tight">Agent {agent.name}</p>
+        <p className="font-type text-[11px] uppercase tracking-[0.2em] text-snow/85">
+          {agent.team || "Studio"} · Cover: postal elf
+        </p>
+      </div>
+      <Stamp edge="#f7f0e1" bg="#b4232f" rotate={6} className="hidden h-14 w-11 shrink-0 text-snow md:inline-block">
+        <span className="flex h-full items-center justify-center text-lg" aria-hidden>
+          ✉
+        </span>
+      </Stamp>
+    </div>
+  );
+}
+
+const POSTCARD_STAMPS = [
+  { bg: "#2c5338", edge: "#f7f0e1", icon: "M20 4 L32 26 L26 26 L34 40 L6 40 L14 26 L8 26 Z M18 40 h4 v5 h-4 Z", label: "Pine" },
+  { bg: "#b4232f", edge: "#f7f0e1", icon: "M13 5 h14 v18 q9 3 9 12 q0 10 -12 10 h-6 q-5 0 -5 -6 Z", label: "Stocking" },
+  { bg: "#4f7ea3", edge: "#f7f0e1", icon: "M20 9 a15 15 0 1 0 0.1 0 Z M17 5 h6 v5 h-6 Z", label: "Bauble" },
+];
+
+// One wish, one postcard: address and stamp on top, the message below.
+function WishPostcard({ wish: w, i, agent, onChange }) {
+  const st = POSTCARD_STAMPS[i % POSTCARD_STAMPS.length];
+  return (
+    <section className={`airmail ${i === 1 ? "blue" : ""}`} aria-label={`Postcard ${w.idx} of 3`}>
+      <div className="paper rounded-sm">
+        <div className="flex items-start justify-between gap-4 border-b-2 border-dashed border-ink/20 px-5 py-4 sm:px-7">
+          <div>
+            <p className="font-type text-[10px] uppercase tracking-[0.3em] text-ink-soft">Postcard {w.idx} of 3</p>
+            <p className="mt-1 font-hand text-3xl font-bold leading-none text-berry">Dear Santa,</p>
+            <p className="mt-2 font-hand text-lg leading-6 text-ink">
+              To: Santa Claus, The Workshop,
+              <br />
+              North Pole <span className="font-type text-xs tracking-[0.2em]">HOH OHO</span>
+            </p>
+          </div>
+          <div className="relative shrink-0">
+            <Postmark size={50} className="pointer-events-none absolute -left-9 -top-3 z-10" />
+            <Stamp edge={st.edge} bg={st.bg} rotate={i % 2 ? -3 : 3} value={`No.${w.idx}`} className="h-[72px] w-[58px] text-snow">
+              <svg viewBox="0 0 40 50" className="h-full w-full p-2.5" aria-hidden>
+                <path d={st.icon} fill="#f7f0e1" />
+              </svg>
+            </Stamp>
+          </div>
+        </div>
+        <div className="grid gap-5 px-5 py-5 sm:px-7">
+          <Field label="All I want is (the exact item)">
+            <AutoTextarea value={w.item} placeholder="e.g. A ceramic mug warmer, matte white" maxLength={200} onChange={(v) => onChange("item", v)} />
+          </Field>
+          <Field label="A vague hint for my Santa" help="Something that points at it without giving it away.">
+            <AutoTextarea value={w.hint} placeholder="e.g. Something for slow Sunday mornings" maxLength={160} onChange={(v) => onChange("hint", v)} />
+          </Field>
+          <Field label="Link (optional)">
+            <input className="field" type="url" inputMode="url" value={w.link} placeholder="https://" onChange={(e) => onChange("link", e.target.value)} />
+          </Field>
+          <p className="text-right font-hand text-2xl font-bold text-ink">Love, Agent {agent.name}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// The three postcards drop into an envelope, it seals, and off it goes to Santa.
+function SendToSanta({ wishes, onDone }) {
+  const [stage, setStage] = useState(0);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    const steps = [
+      [1, 250], // cards drop in
+      [2, 1350], // flap closes
+      [3, 1900], // wax seal
+      [4, 2400], // postmark
+      [5, 3100], // fly away
+    ];
+    const SOUNDS = { 1: "shuffle", 2: "flap", 3: "wax", 4: "postmark", 5: "whoosh" };
+    const timers = steps.map(([n, t]) =>
+      setTimeout(() => {
+        setStage(n);
+        play(SOUNDS[n]);
+      }, t)
+    );
+    timers.push(setTimeout(() => done.current(), 3900));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  return (
+    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-night/55 px-6 backdrop-blur-[2px]" role="status" aria-live="polite">
+      <p className="sr-only">Sealing your three postcards in an envelope and sending them to Santa.</p>
+      <div
+        className="relative h-[300px] w-full max-w-[320px]"
+        style={{
+          perspective: "900px",
+          transition: "transform 800ms cubic-bezier(.5,0,.8,.4), opacity 800ms",
+          transform: stage >= 5 ? "translate(45vw, -70vh) rotate(-18deg) scale(0.35)" : "none",
+          opacity: stage >= 5 ? 0 : 1,
+        }}
+      >
+        {/* envelope back */}
+        <div className="absolute inset-x-0 bottom-0 h-44 rounded-sm bg-[#c9a466] shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)]" />
+        {/* open flap (behind cards while open, on top once closed) */}
+        <div
+          className="absolute inset-x-0 h-28"
+          style={{
+            bottom: "11rem",
+            transformOrigin: "bottom center",
+            clipPath: "polygon(0 100%, 100% 100%, 50% 0)",
+            background: "#c79d58",
+            transform: stage >= 2 ? "rotateX(180deg)" : "none",
+            transition: "transform 450ms cubic-bezier(.5,0,.3,1), z-index 0s 220ms",
+            zIndex: stage >= 2 ? 30 : 1,
+          }}
+        />
+        {/* three postcards */}
+        {wishes.slice(0, 3).map((w, k) => (
+          <div
+            key={w.idx}
+            className="paper absolute left-1/2 h-32 w-56 rounded-sm px-3 py-2"
+            style={{
+              zIndex: 10 + k,
+              top: 0,
+              transition: `transform 520ms ${k * 160}ms cubic-bezier(.3,.7,.4,1)`,
+              transform:
+                stage >= 1
+                  ? `translate(-50%, ${150 + k * 4}px) rotate(0deg)`
+                  : `translate(calc(-50% + ${(k - 1) * 36}px), ${k * 10}px) rotate(${(k - 1) * 8}deg)`,
+            }}
+          >
+            <div className="flex justify-between">
+              <span className="font-hand text-lg font-bold text-berry">Dear Santa,</span>
+              <span className="postage inline-block h-8 w-6" style={{ "--edge": "#f7f0e1" }}>
+                <span className="block h-full w-full" style={{ background: POSTCARD_STAMPS[k].bg }} />
+              </span>
+            </div>
+            <p className="mt-1 line-clamp-2 font-hand text-base leading-5 text-ink">{w.item || `Wish no. ${w.idx}`}</p>
+          </div>
+        ))}
+        {/* front pocket */}
+        <div
+          className="absolute inset-x-0 bottom-0 z-20 h-44"
+          style={{ clipPath: "polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%)", background: "#d9b77a" }}
+        />
+        <div
+          className="absolute inset-x-0 bottom-0 z-20 h-2"
+          style={{ background: "repeating-linear-gradient(-45deg,#b4232f 0 10px,#f7f0e1 10px 16px,#2c5338 16px 26px,#f7f0e1 26px 32px)" }}
+        />
+        <p className="absolute inset-x-0 bottom-6 z-20 text-center font-hand text-xl font-bold text-ink/80">To Santa, North Pole</p>
+        {/* wax seal */}
+        {stage >= 3 ? (
+          <div className="stamp-in absolute left-1/2 z-40 -ml-7" style={{ bottom: "3.4rem" }}>
+            <WaxSeal size={56} />
+          </div>
+        ) : null}
+        {stage >= 4 ? (
+          <div className="stamp-in absolute right-0 z-40" style={{ bottom: "1.5rem" }}>
+            <Postmark size={56} label="AIR MAIL · TO SANTA ·" />
+          </div>
+        ) : null}
+      </div>
+      <p className="absolute inset-x-0 bottom-[18%] text-center font-type text-sm uppercase tracking-[0.3em] text-snow">
+        {stage < 2 ? "Packing your postcards" : stage < 5 ? "Sealed for the North Pole" : "Sent to Santa"}
+      </p>
+    </div>
   );
 }
