@@ -74,7 +74,7 @@ export default function HQ() {
 
   if (!data) {
     return (
-      <Shell>
+      <Shell sky="night" calm>
         <Masthead kicker="Organisers only" title="North Pole HQ" />
         <Card>
           <form
@@ -107,7 +107,7 @@ export default function HQ() {
   const counts = people.reduce((acc, p) => ((acc[statusOf(p)] = (acc[statusOf(p)] || 0) + 1), acc), {});
 
   return (
-    <Shell wide>
+    <Shell wide sky="night" calm>
       <div className="no-print">
         <Masthead kicker="Organisers only" title="North Pole HQ" />
 

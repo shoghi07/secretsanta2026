@@ -1,50 +1,161 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------
+   North Pole Post Office: vintage print palette
+   --------------------------------------------------------------- */
 @theme {
-  --color-pine: #0e3b2e;
-  --color-pine-deep: #072219;
-  --color-pine-soft: #1d5341;
+  --color-pine: #2c5338;
+  --color-pine-deep: #1c3a27;
+  --color-pine-soft: #3d6b48;
   --color-berry: #b4232f;
   --color-berry-deep: #8c1823;
   --color-paper: #f7f0e1;
   --color-paper-dark: #ecdfc4;
+  --color-telegram: #f3e6c1;
   --color-ink: #231d17;
   --color-ink-soft: #5c5045;
   --color-gold: #d4ad57;
   --color-snow: #fffdf8;
+  --color-sky: #a9c4cf;
+  --color-sky-deep: #6f93a6;
+  --color-night: #1f2b40;
+  --color-night-deep: #151e2e;
+  --color-airmail: #4f7ea3;
 
   --font-display: "Fraunces", Georgia, serif;
   --font-type: "Special Elite", "Courier New", monospace;
   --font-sans: "Inter", system-ui, sans-serif;
+  --font-hand: "Caveat", "Segoe Print", cursive;
+}
+
+/* Colours that follow the sky (day or night). Text placed straight on the
+   sky uses sky-ink so it always keeps AA contrast. */
+@theme inline {
+  --color-sky-ink: var(--sky-ink);
+  --color-sky-accent: var(--sky-accent);
+}
+
+:root {
+  --sky-top: #8fb1c3;
+  --sky-bottom: #cfdfe5;
+  --sky-ink: #1b2a3a;
+  --sky-accent: #a11d29;
+  --hill-far: #dde8ec;
+  --hill-mid: #eef3f4;
+  --hill-near: #fbfaf6;
+  --flake: rgba(255, 255, 255, 0.95);
+  --flake-shadow: rgba(60, 90, 110, 0.35);
+  --grain-opacity: 0.22;
+}
+
+[data-sky="night"] {
+  --sky-top: #131c2c;
+  --sky-bottom: #2d3e5a;
+  --sky-ink: #f7f0e1;
+  --sky-accent: #f0b9a8;
+  --hill-far: #3b4c68;
+  --hill-mid: #c9d4dc;
+  --hill-near: #e9eef1;
+  --flake: rgba(255, 253, 248, 0.9);
+  --flake-shadow: transparent;
+  --grain-opacity: 0.14;
 }
 
 html,
 body {
-  background: var(--color-pine-deep);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-body {
-  min-height: 100dvh;
-  background:
-    radial-gradient(1200px 600px at 50% -10%, #1d5341 0%, transparent 60%),
-    radial-gradient(800px 500px at 100% 100%, #0e3b2e 0%, transparent 70%),
-    var(--color-pine-deep);
+html {
+  background: var(--sky-top);
 }
 
-/* Paper texture for dossier cards */
+body {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 78%) fixed;
+  transition: background 600ms;
+}
+
+/* Gouache paper grain over everything, like a printed poster */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.3  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ---------------------------------------------------------------
+   Paper, telegram, airmail
+   --------------------------------------------------------------- */
 .paper {
   background-color: var(--color-paper);
   background-image:
-    radial-gradient(rgba(120, 90, 40, 0.06) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0.02));
+    radial-gradient(rgba(120, 90, 40, 0.07) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(0, 0, 0, 0.02));
   background-size: 4px 4px, 100% 100%;
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.6) inset,
-    0 20px 40px -20px rgba(0, 0, 0, 0.55),
-    0 2px 6px rgba(0, 0, 0, 0.25);
+    0 22px 40px -22px rgba(20, 30, 45, 0.55),
+    0 2px 6px rgba(20, 30, 45, 0.18);
+}
+
+.telegram {
+  background-color: var(--color-telegram);
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 31px, rgba(120, 90, 40, 0.12) 31px 32px),
+    radial-gradient(rgba(120, 90, 40, 0.07) 1px, transparent 1px);
+  background-size: 100% 32px, 4px 4px;
+}
+
+/* Airmail border: red, cream, green, cream. The blue variant is for HQ. */
+.airmail {
+  padding: 8px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-berry) 0 14px,
+    var(--color-paper) 14px 22px,
+    var(--color-pine) 22px 36px,
+    var(--color-paper) 36px 44px
+  );
+  box-shadow: 0 22px 40px -22px rgba(20, 30, 45, 0.6), 0 2px 6px rgba(20, 30, 45, 0.2);
+}
+.airmail.blue {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-berry) 0 14px,
+    var(--color-paper) 14px 22px,
+    var(--color-airmail) 22px 36px,
+    var(--color-paper) 36px 44px
+  );
+}
+.airmail > .paper {
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------------
+   Postage stamp with perforated edges
+   --------------------------------------------------------------- */
+.postage {
+  --perf: 10px;
+  --hole: 3px;
+  padding: 7px;
+  background: var(--edge, var(--color-paper));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) calc(var(--perf) / -2) calc(var(--perf) / -2) /
+      var(--perf) var(--perf) round;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) calc(var(--perf) / -2) calc(var(--perf) / -2) /
+      var(--perf) var(--perf) round;
+  filter: drop-shadow(0 6px 8px rgba(20, 30, 45, 0.25));
 }
 
 /* Rubber stamp */
@@ -57,7 +168,7 @@ body {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   transform: rotate(-6deg);
-  opacity: 0.85;
+  opacity: 0.88;
   mix-blend-mode: multiply;
   display: inline-block;
 }
@@ -72,8 +183,15 @@ body {
   }
   to {
     transform: rotate(-6deg) scale(1);
-    opacity: 0.85;
+    opacity: 0.88;
   }
+}
+
+/* Perforated tear line for tickets */
+.perforation {
+  background-image: radial-gradient(circle, var(--sky-bottom) 3px, transparent 3.5px);
+  background-size: 2px 12px;
+  background-repeat: repeat-y;
 }
 
 /* Typed field: underline only, like filling in a form on paper */
@@ -81,7 +199,7 @@ body {
   width: 100%;
   background: transparent;
   border: 0;
-  border-bottom: 1.5px dashed rgba(35, 29, 23, 0.35);
+  border-bottom: 1.5px dashed rgba(35, 29, 23, 0.4);
   padding: 0.55rem 0.1rem;
   font-size: 1rem;
   color: var(--color-ink);
@@ -92,65 +210,198 @@ body {
   border-bottom: 1.5px solid var(--color-berry);
 }
 .field::placeholder {
-  color: rgba(92, 80, 69, 0.55);
+  color: rgba(92, 80, 69, 0.7);
 }
 textarea.field {
   resize: none;
   min-height: 2.75rem;
 }
 
-/* Snowfall */
-.snow {
-  pointer-events: none;
+:focus-visible {
+  outline: 2px solid var(--color-berry);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------
+   Scene
+   --------------------------------------------------------------- */
+.scene {
   position: fixed;
   inset: 0;
-  overflow: hidden;
   z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
+.scene .hit {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 .flake {
   position: absolute;
-  top: -10px;
+  top: -12px;
   border-radius: 9999px;
-  background: rgba(255, 253, 248, 0.85);
+  background: var(--flake);
+  box-shadow: 0 0 2px var(--flake-shadow);
   animation-name: fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
 @keyframes fall {
   to {
-    transform: translate3d(var(--drift, 20px), 110vh, 0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .flake {
-    display: none;
-  }
-  .stamp-in {
-    animation: none;
+    transform: translate3d(var(--drift, 20px), 112vh, 0);
   }
 }
 
-/* String lights along the top */
-.lights {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 0.5rem;
+.moon {
+  border-radius: 9999px;
+  background: radial-gradient(circle at 38% 36%, #fff6d8 0%, #f7e3a8 60%, #efd28a 100%);
+  box-shadow: 0 0 40px 10px rgba(255, 238, 190, 0.45);
+  transition: background 500ms, box-shadow 500ms, transform 300ms;
 }
-.lights span {
-  width: 8px;
-  height: 12px;
-  border-radius: 50% 50% 45% 45%;
-  animation: twinkle 2.4s ease-in-out infinite;
+.moon:hover {
+  transform: scale(1.04);
 }
-@keyframes twinkle {
+.moon.rudolph {
+  background: radial-gradient(circle at 38% 36%, #ff9a8a 0%, #e03a3a 55%, #b4232f 100%);
+  box-shadow: 0 0 60px 22px rgba(224, 58, 58, 0.55);
+  animation: nose 1.6s ease-in-out infinite;
+}
+@keyframes nose {
+  50% {
+    box-shadow: 0 0 30px 10px rgba(224, 58, 58, 0.35);
+  }
+}
+
+.smoke {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(240, 244, 247, 0.75);
+  animation: smoke 4.5s ease-out infinite;
+}
+@keyframes smoke {
+  from {
+    transform: translate(0, 0) scale(0.4);
+    opacity: 0.8;
+  }
+  to {
+    transform: translate(-30px, -90px) scale(1.8);
+    opacity: 0;
+  }
+}
+.smoke-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 4px solid rgba(240, 244, 247, 0.9);
+  animation: ring 2.4s ease-out forwards;
+}
+@keyframes ring {
+  from {
+    transform: translate(0, 0) scale(0.3);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-20px, -140px) scale(1.6);
+    opacity: 0;
+  }
+}
+
+.gift-pop {
+  animation: gift-pop 520ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes gift-pop {
+  from {
+    transform: translateY(-40px) scale(0.3);
+    opacity: 0;
+  }
+}
+.gift-hop {
+  animation: gift-hop 600ms ease-in forwards;
+}
+@keyframes gift-hop {
+  40% {
+    transform: translate(calc(var(--hop-x) * 0.5), -60px) scale(0.9);
+  }
+  to {
+    transform: translate(var(--hop-x), -20px) scale(0.3);
+    opacity: 0;
+  }
+}
+
+.sleigh-bob {
+  animation: bob 1.2s ease-in-out infinite;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.wiggle {
+  animation: wiggle 2.6s ease-in-out infinite;
+}
+@keyframes wiggle {
   0%,
   100% {
-    opacity: 1;
-    filter: brightness(1.15);
+    transform: rotate(-1.5deg);
   }
   50% {
-    opacity: 0.45;
-    filter: brightness(0.8);
+    transform: rotate(1.5deg) translateY(-3px);
+  }
+}
+
+/* Envelope opening */
+.flap {
+  transform-origin: top center;
+  transition: transform 520ms cubic-bezier(0.5, 0, 0.3, 1);
+}
+.opening .flap {
+  transform: rotateX(180deg);
+  z-index: 5;
+  transition:
+    transform 520ms cubic-bezier(0.5, 0, 0.3, 1),
+    z-index 0s 260ms;
+}
+.letter {
+  transition: transform 600ms 380ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.opening .letter {
+  transform: translateY(-70%);
+}
+.opening .seal {
+  transition: transform 300ms, opacity 300ms;
+  transform: scale(1.4) rotate(20deg);
+  opacity: 0;
+}
+
+.toast-in {
+  animation: toast-in 300ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes toast-in {
+  from {
+    transform: translate(-50%, 20px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flake,
+  .smoke,
+  .smoke-ring {
+    display: none;
+  }
+  .stamp-in,
+  .gift-pop,
+  .sleigh-bob,
+  .wiggle,
+  .moon.rudolph,
+  .toast-in {
+    animation: none;
+  }
+  .flap,
+  .letter,
+  body {
+    transition: none;
   }
 }
 
@@ -158,8 +409,9 @@ textarea.field {
   body {
     background: white !important;
   }
+  body::after,
   .no-print,
-  .snow {
+  .scene {
     display: none !important;
   }
 }
