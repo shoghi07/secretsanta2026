@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { api, clearSession, readSession } from "@/lib/api";
 import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS, WISH_SLOTS } from "@/lib/questions";
 import { AutoTextarea, Button, Card, ErrorNote, Field, Masthead, Shell } from "@/components/ui";
+import Hub from "@/components/Hub";
 
 const STEPS = ["Briefing", "Your file", "Informant report", "Wishlist", "Review"];
 const OPTIONAL_ABOUT = ["running_joke"];
@@ -156,6 +157,15 @@ export default function Mission() {
   const s = data.settings || {};
   const filed = data.submitted_at && !editing;
   const intakeOpen = s.intake_open !== "false";
+
+  if (s.phase && s.phase !== "intake") {
+    return (
+      <Shell>
+        <Masthead kicker={`Agent ${data.agent.name}`} title="Operation North Pole" />
+        <Hub code={code} onSignOut={signOut} />
+      </Shell>
+    );
+  }
 
   return (
     <Shell>

@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { api, clearSession, readSession, saveSession } from "@/lib/api";
 import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS } from "@/lib/questions";
 import { Button, Card, ErrorNote, Masthead, Shell } from "@/components/ui";
+import { Dossiers, Game } from "@/components/HqGame";
 
-const TABS = ["Agents", "Responses", "Informants", "Settings"];
+const TABS = ["Agents", "Responses", "Informants", "Dossiers", "Game", "Settings"];
 
 function statusOf(p) {
   if (p.submitted_at) return "filed";
@@ -22,6 +23,7 @@ const STATUS_STYLE = {
 export default function HQ() {
   const [pin, setPin] = useState("");
   const [data, setData] = useState(null);
+  const [game, setGame] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState("Agents");
@@ -30,8 +32,9 @@ export default function HQ() {
     setBusy(true);
     setError("");
     try {
-      const d = await api.hqOverview(p);
+      const [d, g] = await Promise.all([api.hqOverview(p), api.hqGame(p)]);
       setData(d);
+      setGame(g);
       setPin(p);
       saveSession("hq", p);
     } catch (e) {
@@ -47,17 +50,27 @@ export default function HQ() {
     if (p) load(p);
   }, []);
 
-  async function run(fn) {
+  async function run(fn, target = "data") {
     setBusy(true);
     setError("");
     try {
-      setData(await fn());
+      const r = await fn();
+      if (target === "game") setGame(r);
+      else setData(r);
     } catch (e) {
       setError(e.message);
     } finally {
       setBusy(false);
     }
   }
+
+  const gameAct = {
+    setting: (k, v) => run(() => api.hqSetSetting(pin, k, v)),
+    seal: () => run(() => api.hqSealDraw(pin), "game"),
+    review: (id, st) => run(() => api.hqReview(pin, id, st), "game"),
+    mission: (m) => run(() => api.hqSaveMission(pin, m), "game"),
+    caught: (name, d) => run(() => api.hqCaught(pin, name, d), "game"),
+  };
 
   if (!data) {
     return (
@@ -127,7 +140,7 @@ export default function HQ() {
             </button>
           ))}
           <div className="ml-auto flex gap-2">
-            <Button variant="light" onClick={() => run(() => api.hqOverview(pin))} disabled={busy}>
+            <Button variant="light" onClick={() => load(pin)} disabled={busy}>
               Refresh
             </Button>
             <Button variant="light" onClick={() => downloadCsv(data)}>
@@ -143,6 +156,10 @@ export default function HQ() {
         {tab === "Informants" && (
           <Informants people={people} reports={data.reports || []} busy={busy} onShuffle={() => run(() => api.hqAssignTargets(pin))} />
         )}
+        {tab === "Dossiers" && (
+          <Dossiers overview={data} game={game} busy={busy} onSave={(name, d) => run(() => api.hqSaveDossier(pin, name, d), "game")} />
+        )}
+        {tab === "Game" && <Game settings={data.settings || {}} game={game} busy={busy} act={gameAct} />}
         {tab === "Settings" && <Settings settings={data.settings || {}} busy={busy} onSave={(k, v) => run(() => api.hqSetSetting(pin, k, v))} />}
 
         <div className="mt-10 text-center">
