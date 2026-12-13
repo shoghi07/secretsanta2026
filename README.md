@@ -14,6 +14,10 @@ A Christmas-themed detective game for the studio's Secret Santa. Everyone is a S
 - Supabase project `secretsanta2026` (ap-south-1). Every table is locked. The app only calls database functions, and each one checks an agent code or the HQ PIN before reading or writing anything.
 - The Supabase URL and publishable key are built in, so no environment variables are needed. To point at another project, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
+## Database
+
+`supabase/schema.sql` is the full schema: tables, functions and permissions. `supabase/seed.example.sql` shows how to seed a fresh project. Front-end calls in `lib/api.js` map one-to-one to these functions by name, so rename them together or not at all.
+
 ## Deploy
 
 1. Import this repo in Vercel (Add New → Project). Keep the defaults and press Deploy.
