@@ -195,11 +195,12 @@ function Agents({ people }) {
           Print code cards
         </Button>
       </div>
-      <table className="w-full min-w-[560px] text-left text-sm">
+      <table className="w-full min-w-[640px] text-left text-sm">
         <thead className="font-type text-[11px] uppercase tracking-[0.15em] text-ink-soft">
           <tr className="border-b border-ink/15">
             <th className="py-2 pr-3">Agent</th>
             <th className="py-2 pr-3">Code</th>
+            <th className="py-2 pr-3">Gift tag</th>
             <th className="py-2 pr-3">Status</th>
             <th className="py-2">Informs on</th>
           </tr>
@@ -226,6 +227,7 @@ function Agents({ people }) {
                     {copied === p.code ? "Copied" : p.code}
                   </button>
                 </td>
+                <td className="py-2.5 pr-3 font-type tracking-wider text-ink-soft">{p.gift_tag || "—"}</td>
                 <td className="py-2.5 pr-3">
                   <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[st]}`}>{st}</span>
                 </td>
@@ -510,6 +512,7 @@ function downloadCsv(data) {
     "Name",
     "Team",
     "Code",
+    "Gift tag",
     "Status",
     ...ABOUT_QUESTIONS.map((q) => q.label),
     ...[1, 2, 3].flatMap((i) => [`Wish ${i} item`, `Wish ${i} hint`, `Wish ${i} link`]),
@@ -522,6 +525,7 @@ function downloadCsv(data) {
       p.name,
       p.team,
       p.code,
+      p.gift_tag || "",
       statusOf(p),
       ...ABOUT_QUESTIONS.map((q) => p.about?.[q.key] || ""),
       ...[1, 2, 3].flatMap((i) => [wish(i).item || "", wish(i).hint || "", wish(i).link || ""]),
