@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearSession, readSession } from "@/lib/api";
-import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS, WISH_SLOTS } from "@/lib/questions";
+import { ABOUT_QUESTIONS, INFORMANT_MIN, INFORMANT_QUESTIONS, WISH_SLOTS, answeredIntel } from "@/lib/questions";
 import { AutoTextarea, Button, Card, ErrorNote, Field, Masthead, Postmark, Shell, Stamp } from "@/components/ui";
 import { WaxSeal } from "@/components/art";
 import { play } from "@/lib/sound";
@@ -11,7 +11,6 @@ import Hub from "@/components/Hub";
 
 const STEPS = ["Briefing", "Your file", "Informant report", "Wishlist", "Review"];
 const OPTIONAL_ABOUT = ["running_joke"];
-const OPTIONAL_INFORMANT = ["light_joke"];
 
 const emptyWishes = () => WISH_SLOTS.map((idx) => ({ idx, item: "", hint: "", link: "" }));
 
@@ -64,15 +63,11 @@ export default function Mission() {
     const missingAbout = ABOUT_QUESTIONS.filter((q) => !OPTIONAL_ABOUT.includes(q.key) && !String(about[q.key] || "").trim());
     const missingInformant = informantOptional
       ? []
-      : targets.flatMap((t) =>
-          INFORMANT_QUESTIONS.filter((q) => !OPTIONAL_INFORMANT.includes(q.key) && !String(reports[t.slot]?.[q.key] || "").trim()).map(
-            (q) => `${t.name}: ${q.label}`
-          )
-        );
+      : targets.filter((t) => answeredIntel(reports[t.slot]).length < INFORMANT_MIN).map((t) => t.name);
     const missingWishes = wishes.filter((w) => !w.item.trim() || !w.hint.trim()).map((w) => `Wish ${w.idx}`);
     return {
       1: missingAbout.length ? "Fill in every question on this page. The running joke is optional." : "",
-      2: missingInformant.length ? "Answer the first three questions for both teammates. The joke is optional." : "",
+      2: missingInformant.length ? `Answer at least ${INFORMANT_MIN} questions for each teammate. Still short: ${missingInformant.join(", ")}.` : "",
       3: missingWishes.length ? `Each wish needs the item and a vague hint. Still missing: ${missingWishes.join(", ")}.` : "",
     };
   }, [about, reports, wishes, targets, informantOptional]);
@@ -219,7 +214,7 @@ export default function Mission() {
                   sub={
                     informantOptional
                       ? "You've been assigned two teammates to report on. This part is optional for you, but HQ would love your intel."
-                      : "You've been assigned two teammates to report on. They'll never know it was you."
+                      : `You've been assigned two teammates to report on. Pick at least ${INFORMANT_MIN} questions you can answer for each. They'll never know it was you.`
                   }
                 />
                 <p className="mt-4 rounded-md bg-pine/5 px-3 py-2 text-xs text-ink-soft">
@@ -243,18 +238,11 @@ export default function Mission() {
                       <span className="stamp text-[10px]">Classified</span>
                     </div>
                     <h3 className="mt-1 font-display text-3xl font-bold text-ink">{t.name}</h3>
-                    <div className="mt-5 grid gap-6">
-                      {INFORMANT_QUESTIONS.map((q) => (
-                        <Field key={q.key} label={`${q.label}${OPTIONAL_INFORMANT.includes(q.key) ? " (optional)" : ""}`}>
-                          <AutoTextarea
-                            value={reports[t.slot]?.[q.key] || ""}
-                            placeholder={q.placeholder}
-                            maxLength={240}
-                            onChange={(v) => setReports((r) => ({ ...r, [t.slot]: { ...(r[t.slot] || {}), [q.key]: v } }))}
-                          />
-                        </Field>
-                      ))}
-                    </div>
+                    <IntelPicker
+                      name={t.name}
+                      answers={reports[t.slot] || {}}
+                      update={(fn) => setReports((r) => ({ ...r, [t.slot]: fn(r[t.slot] || {}) }))}
+                    />
                     <p className="mt-5 text-right font-type text-xs tracking-[0.3em] text-ink-soft">STOP. ENDS. STOP.</p>
                   </Card>
                 ))
@@ -438,7 +426,8 @@ function Review({ about, reports, targets, wishes, onJump }) {
             <h3 className="font-display text-xl font-bold">Intel on {t.name}</h3>
             <Edit n={2} />
           </div>
-          {INFORMANT_QUESTIONS.map((q) => (
+          {answeredIntel(reports[t.slot]).length === 0 ? <Row q="No answers yet" a="" /> : null}
+          {answeredIntel(reports[t.slot]).map((q) => (
             <Row key={q.key} q={q.label} a={reports[t.slot]?.[q.key]} />
           ))}
         </Card>
@@ -666,6 +655,69 @@ function SendToSanta({ wishes, onDone }) {
       <p className="absolute inset-x-0 bottom-[18%] text-center font-type text-sm uppercase tracking-[0.3em] text-snow">
         {stage < 2 ? "Packing your postcards" : stage < 5 ? "Sealed for the North Pole" : "Sent to Santa"}
       </p>
+    </div>
+  );
+}
+
+// The informant pool: tap the questions you can answer, then answer them.
+// A picked question is a key in the answers, even while its answer is empty.
+function IntelPicker({ name, answers, update }) {
+  const picked = INFORMANT_QUESTIONS.filter((q) => q.key in answers);
+  const done = answeredIntel(answers).length;
+  const toggle = (key) => {
+    play("page");
+    update((prev) => {
+      const next = { ...prev };
+      if (key in next) delete next[key];
+      else next[key] = "";
+      return next;
+    });
+  };
+  return (
+    <div className="mt-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-type text-xs uppercase tracking-[0.2em] text-ink-soft" id={`pool-${name}`}>
+          Pick what you know about {name}
+        </p>
+        <p className={`font-type text-xs ${done >= INFORMANT_MIN ? "text-pine" : "text-berry-deep"}`} aria-live="polite">
+          {done} of {INFORMANT_MIN} answered{done >= INFORMANT_MIN ? " · add more if you like" : ""}
+        </p>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-labelledby={`pool-${name}`}>
+        {INFORMANT_QUESTIONS.map((q) => {
+          const on = q.key in answers;
+          return (
+            <button
+              key={q.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(q.key)}
+              className={`rounded-full border px-3 py-1.5 text-left text-[13px] leading-snug transition ${
+                on ? "border-ink bg-ink text-snow" : "border-ink/25 bg-white/60 text-ink hover:border-ink/60"
+              }`}
+            >
+              <span aria-hidden className="mr-1 font-type">{on ? "✓" : "+"}</span>
+              {q.label}
+            </button>
+          );
+        })}
+      </div>
+      {picked.length ? (
+        <div className="mt-6 grid gap-6">
+          {picked.map((q) => (
+            <Field key={q.key} label={q.label}>
+              <AutoTextarea
+                value={answers[q.key] || ""}
+                placeholder={q.placeholder}
+                maxLength={240}
+                onChange={(v) => update((prev) => ({ ...prev, [q.key]: v }))}
+              />
+            </Field>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-5 text-sm italic text-ink-soft">Tap a question above to answer it.</p>
+      )}
     </div>
   );
 }

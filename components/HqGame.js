@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS } from "@/lib/questions";
+import { ABOUT_QUESTIONS, answeredIntel } from "@/lib/questions";
 import { AutoTextarea, Button, Card } from "@/components/ui";
 
 const LEVELS = [
@@ -90,10 +90,10 @@ export function Dossiers({ overview, game, busy, onSave }) {
           {intel.length === 0 ? <p className="text-sm italic text-ink-soft">None yet.</p> : null}
           {intel.map((r, i) => (
             <div key={i} className="mt-2 rounded bg-ink/[0.04] p-3">
-              {INFORMANT_QUESTIONS.map((q) => (
+              {answeredIntel(r.answers).map((q) => (
                 <p key={q.key} className="mt-1 text-sm">
                   <span className="text-ink-soft">{q.label}: </span>
-                  {r.answers?.[q.key] || <span className="italic text-ink-soft/60">—</span>}
+                  {r.answers?.[q.key]}
                 </p>
               ))}
             </div>

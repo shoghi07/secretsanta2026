@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api, clearSession, readSession, saveSession } from "@/lib/api";
-import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS } from "@/lib/questions";
-import { Button, Card, ErrorNote, Masthead, Shell } from "@/components/ui";
+import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS, answeredIntel } from "@/lib/questions";
+import { Button, Card, ErrorNote, Masthead, Postmark, Shell } from "@/components/ui";
 import { Dossiers, Game } from "@/components/HqGame";
 
 const TABS = ["Agents", "Responses", "Informants", "Dossiers", "Game", "Settings"];
@@ -176,7 +176,7 @@ export default function HQ() {
         </div>
       </div>
 
-      <PrintCards people={people} />
+      <PrintCards people={people} settings={data.settings || {}} />
     </Shell>
   );
 }
@@ -279,7 +279,7 @@ function Responses({ data }) {
                   {(intelOn[p.name] || []).map((r) => (
                     <div key={r.informant} className="mb-4 rounded-md bg-ink/[0.03] p-3">
                       <p className="font-type text-[11px] uppercase tracking-[0.15em] text-ink-soft">From {r.informant}</p>
-                      {INFORMANT_QUESTIONS.map((q) => (
+                      {answeredIntel(r.answers).map((q) => (
                         <QA key={q.key} q={q.label} a={r.answers?.[q.key]} />
                       ))}
                     </div>
@@ -403,26 +403,103 @@ function Settings({ settings, busy, onSave }) {
   );
 }
 
-function PrintCards({ people }) {
-  const origin = typeof window !== "undefined" ? window.location.host : "";
+// Printable code cards: A6 postcards, four to an A4 landscape sheet, black ink only.
+function PrintCards({ people, settings }) {
+  const host = typeof window !== "undefined" ? window.location.host : "";
+  const pages = [];
+  for (let i = 0; i < people.length; i += 4) pages.push(people.slice(i, i + 4));
   return (
-    <div className="hidden print:block">
-      <div className="grid grid-cols-2 gap-4 p-4">
-        {people.map((p) => (
-          <div key={p.id} className="break-inside-avoid rounded border-2 border-dashed border-black p-5 text-center text-black">
-            <p style={{ fontFamily: "Special Elite, monospace" }} className="text-[10px] uppercase tracking-[0.3em]">
-              Operation North Pole · Eyes only
+    <div className="hidden text-black print:block">
+      <style>{"@page { size: A4 landscape; margin: 6mm; }"}</style>
+      {pages.map((page, i) => (
+        <div
+          key={i}
+          className="grid grid-cols-[140mm_140mm] grid-rows-[96mm_96mm] gap-[4mm]"
+          style={{ breakAfter: i < pages.length - 1 ? "page" : "auto" }}
+        >
+          {page.map((p) => (
+            <CodeCard key={p.id} agent={p} host={host} deadline={settings.intake_deadline} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CodeCard({ agent, host, deadline }) {
+  return (
+    <div
+      className="relative overflow-hidden border border-black bg-white"
+      style={{
+        background: "repeating-linear-gradient(135deg, #000 0 2mm, #fff 2mm 5mm)",
+        printColorAdjust: "exact",
+        WebkitPrintColorAdjust: "exact",
+      }}
+    >
+      <div className="absolute inset-[2.5mm] grid grid-cols-2 bg-white p-[5mm]">
+        {/* Message side */}
+        <div className="flex flex-col pr-[5mm]">
+          <p className="font-type text-[7pt] uppercase tracking-[0.3em]">Eyes only · Classified</p>
+          <h2 className="mt-[2mm] font-display text-[21pt] font-black uppercase leading-[0.9]">
+            Operation
+            <br />
+            North Pole
+          </h2>
+          <p className="mt-[3mm] font-hand text-[13pt] leading-[1.15]">
+            You've been recruited by the North Pole Post Office. Your cover: postal elf. Your mission starts now.
+          </p>
+          <div className="mt-auto">
+            <p className="font-type text-[7pt] uppercase tracking-[0.25em]">Your secret code</p>
+            <p className="mt-[1mm] whitespace-nowrap border-2 border-dashed border-black px-[2mm] py-[2mm] text-center font-type text-[19pt] tracking-[0.12em]">
+              {agent.code}
             </p>
-            <p className="mt-2 text-sm">Agent {p.name}</p>
-            <p style={{ fontFamily: "Special Elite, monospace" }} className="my-3 text-3xl tracking-[0.15em]">
-              {p.code}
-            </p>
-            <p className="text-xs">Enter it at {origin}</p>
-            <p className="mt-1 text-[10px]">Keep it secret. It's also how you'll claim your gift.</p>
           </div>
-        ))}
+        </div>
+
+        {/* Address side */}
+        <div className="relative flex flex-col border-l border-black pl-[5mm]">
+          <div className="flex items-start justify-between">
+            <p className="border border-black px-[1.5mm] py-[0.8mm] font-type text-[6.5pt] uppercase leading-[1.3] tracking-[0.2em]">
+              Priority
+              <br />
+              Par avion
+            </p>
+            <CardStamp />
+          </div>
+          <Postmark color="#000" size={60} waves className="absolute right-[10mm] top-[5mm]" />
+
+          <div className="mt-auto">
+            <p className="font-type text-[7pt] uppercase tracking-[0.25em]">To</p>
+            <p className="border-b border-black pb-[1mm] font-hand text-[17pt] leading-none">Agent {agent.name}</p>
+            <p className="mt-[2.5mm] border-b border-black pb-[1mm] font-hand text-[13pt] leading-none">c/o The Sorting Office</p>
+            <p className="mt-[2.5mm] border-b border-black pb-[1mm] font-type text-[10pt] leading-none tracking-[0.3em]">HOH OHO</p>
+          </div>
+
+          <div className="mt-[4mm] font-type text-[7.5pt] leading-[1.45]">
+            <p>
+              Check in at <span className="font-bold">{host}</span>
+            </p>
+            {deadline ? <p>Report to HQ by {deadline}</p> : null}
+            <p>Keep this card secret. Your code also claims your gift.</p>
+          </div>
+        </div>
       </div>
     </div>
+  );
+}
+
+// A line-drawn stamp with a perforated edge, for black-ink printing.
+function CardStamp() {
+  return (
+    <svg viewBox="0 0 60 72" style={{ width: "18mm", height: "21.6mm" }} aria-hidden>
+      <rect x="3" y="3" width="54" height="66" fill="#fff" stroke="#000" strokeWidth="2.6" strokeDasharray="0 4.4" strokeLinecap="round" />
+      <rect x="7.5" y="7.5" width="45" height="57" fill="none" stroke="#000" strokeWidth="1" />
+      <path d="M30 15 L40 29 H35.5 L44 42 H37 L46 55 H14 L23 42 H16 L24.5 29 H20 Z" fill="none" stroke="#000" strokeWidth="1.2" strokeLinejoin="round" />
+      <rect x="27" y="55" width="6" height="5" fill="#000" />
+      <path d="M30 10.5 l1.2 2.4 2.6 .4 -1.9 1.8 .5 2.6 -2.4 -1.3 -2.4 1.3 .5 -2.6 -1.9 -1.8 2.6 -.4z" fill="#000" />
+      <text x="11" y="15" fontFamily="Special Elite, monospace" fontSize="6">NP</text>
+      <text x="49" y="62" textAnchor="end" fontFamily="Special Elite, monospace" fontSize="7">11</text>
+    </svg>
   );
 }
 
