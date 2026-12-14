@@ -75,14 +75,14 @@ Found stamps are saved on the agent's device only, not in the database, so HQ ch
 Sound is **off by default**: agents play on their phones around the studio, and a surprise "ho ho ho" could blow their cover. The "Sound off / on" pill in the top bar turns it on (remembered per device), and a music note next to it turns the music on or off on its own.
 
 - Every effect is generated in code by `lib/sound.js`, so nothing needs licensing.
-- Real recordings for Santa's "ho ho ho" and the two music loops go in `public/audio/`. The README there has the file names, and they're picked up automatically.
+- Real recordings for Santa's "ho ho ho" and the two music loops go in `public/audio/`. The README there has the file names, and they're picked up automatically. Until there's a "ho ho ho" recording, Santa lands to bells only. Mystery Night reuses the main recording if it has none of its own.
 - Music ducks under Santa's voice, and everything pauses when the tab is in the background.
 - HQ has no music.
 - No information is given only by sound. Every sound has a visual partner.
 
 | Moment | Sound |
 |---|---|
-| Santa lands / takes off | Sleigh bells swelling in, "Ho ho ho!", whoosh out |
+| Santa lands / takes off | Sleigh bells swelling in, "Ho ho ho!" once recorded, whoosh out |
 | Gifts loaded or delivered | A rising scale of pops |
 | Fly-past | Bells panning across |
 | Code typed / accepted / wrong | Typewriter keys / lock and ding / soft thud |
