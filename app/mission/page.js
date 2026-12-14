@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearSession, readSession } from "@/lib/api";
-import { ABOUT_QUESTIONS, INFORMANT_MIN, INFORMANT_QUESTIONS, WISH_SLOTS, answeredIntel } from "@/lib/questions";
+import { ABOUT_QUESTIONS, INFORMANT_MIN, INFORMANT_QUESTIONS, TEAM_GIFT_KEY, WISH_SLOTS, answeredIntel } from "@/lib/questions";
 import { AutoTextarea, Button, Card, ErrorNote, Field, Masthead, Postmark, Shell, Stamp } from "@/components/ui";
 import { WaxSeal } from "@/components/art";
 import { play } from "@/lib/sound";
@@ -247,6 +247,27 @@ export default function Mission() {
                   </Card>
                 ))
               )}
+              {s.team_gift_for ? (
+                <Card airmail>
+                  <p className="font-type text-xs uppercase tracking-[0.25em] text-ink-soft">One more · optional</p>
+                  <h3 className="mt-1 font-display text-3xl font-bold text-ink">A gift from all of us, for {s.team_gift_for}</h3>
+                  <p className="mt-2 text-sm text-ink-soft">
+                    {s.team_gift_for} isn't playing as an agent, but the studio is getting one gift for him on behalf of everyone as a Santa
+                    for him. Suggest an idea within{" "}
+                    {s.budget || "the budget"}, and HQ will pick one.
+                  </p>
+                  <div className="mt-5">
+                    <Field label="Your gift idea">
+                      <AutoTextarea
+                        value={about[TEAM_GIFT_KEY] || ""}
+                        placeholder="What it is, and a link if you have one"
+                        maxLength={240}
+                        onChange={(v) => setAbout((a) => ({ ...a, [TEAM_GIFT_KEY]: v }))}
+                      />
+                    </Field>
+                  </div>
+                </Card>
+              ) : null}
             </div>
           )}
 
@@ -283,7 +304,7 @@ export default function Mission() {
           ) : null}
 
           {step === 4 && (
-            <Review about={about} reports={reports} targets={targets} wishes={wishes} onJump={(n) => setStep(n)} />
+            <Review about={about} reports={reports} targets={targets} wishes={wishes} teamGiftFor={s.team_gift_for} onJump={(n) => setStep(n)} />
           )}
 
           <ErrorNote>{error}</ErrorNote>
@@ -394,7 +415,7 @@ function Fact({ k, v }) {
   );
 }
 
-function Review({ about, reports, targets, wishes, onJump }) {
+function Review({ about, reports, targets, wishes, teamGiftFor, onJump }) {
   const Row = ({ q, a }) => (
     <div className="border-b border-dashed border-ink/15 py-2.5 last:border-0">
       <p className="font-type text-[12px] text-ink-soft">{q}</p>
@@ -432,6 +453,15 @@ function Review({ about, reports, targets, wishes, onJump }) {
           ))}
         </Card>
       ))}
+      {teamGiftFor ? (
+        <Card>
+          <div className="flex items-baseline justify-between">
+            <h3 className="font-display text-xl font-bold">Gift idea for {teamGiftFor}</h3>
+            <Edit n={2} />
+          </div>
+          <Row q="Your suggestion (optional)" a={about[TEAM_GIFT_KEY]} />
+        </Card>
+      ) : null}
       <Card airmail>
         <div className="flex items-baseline justify-between">
           <h3 className="font-display text-xl font-bold">Postcards to Santa</h3>

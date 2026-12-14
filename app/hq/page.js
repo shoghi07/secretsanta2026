@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api, clearSession, readSession, saveSession } from "@/lib/api";
-import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS, answeredIntel } from "@/lib/questions";
+import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS, TEAM_GIFT_KEY, answeredIntel } from "@/lib/questions";
 import { Button, Card, ErrorNote, Masthead, Postmark, Shell } from "@/components/ui";
 import { Dossiers, Game } from "@/components/HqGame";
 
@@ -255,8 +255,30 @@ function Responses({ data }) {
     return m;
   }, [data.reports]);
 
+  const forName = data.settings?.team_gift_for;
+  const ideas = people.filter((p) => String(p.about?.[TEAM_GIFT_KEY] || "").trim());
+
   return (
     <div className="grid gap-3">
+      {forName ? (
+        <Card airmail>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-2xl font-bold">Gift ideas for {forName}</h2>
+            <span className="text-xs text-ink-soft">
+              {ideas.length} of {people.length} agents suggested one
+            </span>
+          </div>
+          {ideas.length === 0 ? <p className="mt-2 text-sm italic text-ink-soft">None yet.</p> : null}
+          <ul className="mt-3 grid gap-2">
+            {ideas.map((p) => (
+              <li key={p.id} className="rounded-md bg-ink/[0.03] px-3 py-2 text-sm">
+                <span className="whitespace-pre-wrap">{p.about[TEAM_GIFT_KEY]}</span>
+                <span className="ml-2 font-type text-[11px] uppercase tracking-[0.15em] text-ink-soft">from {p.name}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       {people.map((p) => {
         const isOpen = open === p.name;
         const st = statusOf(p);
@@ -371,6 +393,7 @@ function Settings({ settings, busy, onSave }) {
     ["budget", "Gift budget", "e.g. Rs 2,000"],
     ["intake_deadline", "Intake closes", "e.g. Tuesday 15 Dec, 12 PM"],
     ["mystery_night", "Mystery Night", "e.g. Thu 24 Dec, 6 PM, Collab space"],
+    ["team_gift_for", "Team gift for", "Name of someone not playing. Leave blank to hide"],
   ];
   const [draft, setDraft] = useState(settings);
   useEffect(() => setDraft(settings), [settings]);
@@ -517,6 +540,7 @@ function downloadCsv(data) {
     ...ABOUT_QUESTIONS.map((q) => q.label),
     ...[1, 2, 3].flatMap((i) => [`Wish ${i} item`, `Wish ${i} hint`, `Wish ${i} link`]),
     ...[1, 2].flatMap((i) => [`Intel ${i} from`, ...INFORMANT_QUESTIONS.map((q) => `Intel ${i}: ${q.label}`)]),
+    "Team gift idea",
   ];
   const rows = people.map((p) => {
     const intel = reports.filter((r) => r.target === p.name && Object.values(r.answers || {}).some((v) => String(v).trim()));
@@ -530,6 +554,7 @@ function downloadCsv(data) {
       ...ABOUT_QUESTIONS.map((q) => p.about?.[q.key] || ""),
       ...[1, 2, 3].flatMap((i) => [wish(i).item || "", wish(i).hint || "", wish(i).link || ""]),
       ...[0, 1].flatMap((i) => [intel[i]?.informant || "", ...INFORMANT_QUESTIONS.map((q) => intel[i]?.answers?.[q.key] || "")]),
+      p.about?.[TEAM_GIFT_KEY] || "",
     ];
   });
   const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
