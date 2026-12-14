@@ -5,7 +5,7 @@
 insert into public.settings(key, value) values
   ('admin_pin_hash', extensions.crypt('CHANGE-ME', extensions.gen_salt('bf'))),
   ('budget', 'Rs 2,000'),
-  ('intake_deadline', 'Monday 14 Dec, 11:59 PM'),
+  ('intake_deadline', 'Tuesday 15 Dec, 12 PM'),
   ('mystery_night', 'Thu 24 Dec, 6 PM'),
   ('intake_open', 'true'),
   ('phase', 'intake'),

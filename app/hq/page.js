@@ -367,8 +367,8 @@ function Informants({ people, reports, busy, onShuffle }) {
 function Settings({ settings, busy, onSave }) {
   const fields = [
     ["budget", "Gift budget", "e.g. Rs 2,000"],
-    ["intake_deadline", "Intake closes", "e.g. Sunday 13 Dec, 11:59 PM"],
-    ["mystery_night", "Mystery Night", "e.g. Wed 23 Dec, 6 PM, Collab space"],
+    ["intake_deadline", "Intake closes", "e.g. Tuesday 15 Dec, 12 PM"],
+    ["mystery_night", "Mystery Night", "e.g. Thu 24 Dec, 6 PM, Collab space"],
   ];
   const [draft, setDraft] = useState(settings);
   useEffect(() => setDraft(settings), [settings]);
