@@ -142,7 +142,7 @@ export function Game({ settings, game, busy, act }) {
           <div>
             <h2 className="font-display text-2xl font-bold">The draw</h2>
             <p className="max-w-lg text-sm text-ink-soft">
-              Sealing makes one random loop through all {santas.length} agents, so nobody gets themselves. Nobody, including HQ, sees who has whom.
+              Sealing makes one random loop through all {santas.length} agents, so nobody gets themselves or anyone they reported on as an informant. Nobody, including HQ, sees who has whom.
               You can reseal until the first dossier is opened.
             </p>
             {incomplete.length ? <p className="mt-2 text-sm text-berry-deep">Dossiers still incomplete: {incomplete.join(", ")}</p> : null}
