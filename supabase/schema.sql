@@ -25,7 +25,7 @@ create table public.participants (
 
 create table public.settings (
   key text primary key,                 -- budget, intake_deadline, mystery_night, intake_open, phase,
-  value text not null                   -- level3_released, guess_open, reveal_santas, admin_pin_hash
+  value text not null                   -- level3_released, guess_open, free_stamp, reveal_santas, admin_pin_hash
 );
 
 create table public.informant_targets (
@@ -171,7 +171,8 @@ returns jsonb language sql security definer set search_path = public as $$
 $$;
 
 -- Credits: one per approved mission, plus a bonus for naming the target on the first guess,
--- minus times caught, and a wrong second guess costs one. Capped at three, one per wish.
+-- minus times caught, and a wrong second guess costs one. HQ's free stamp (the free_stamp
+-- signal) is added after the penalties, so they can't cancel it. Capped at three, one per wish.
 create or replace function public._credits(p_santa uuid)
 returns jsonb language sql security definer set search_path = public as $$
   with s as (
@@ -182,10 +183,11 @@ returns jsonb language sql security definer set search_path = public as $$
       case when exists (select 1 from guesses where santa_id = p_santa and correct)
             and not exists (select 1 from guesses where santa_id = p_santa and not correct)
            then 1 else 0 end as bonus,
+      case when exists (select 1 from settings where key = 'free_stamp' and value = 'true') then 1 else 0 end as free,
       (select count(*) from unlocks where santa_id = p_santa) as used
   )
-  select jsonb_build_object('earned', earned, 'bonus', bonus, 'caught', caught, 'missed', missed, 'used', used,
-    'available', greatest(0, least(3, earned + bonus - caught - (case when missed then 1 else 0 end)) - used))
+  select jsonb_build_object('earned', earned, 'bonus', bonus, 'free', free, 'caught', caught, 'missed', missed, 'used', used,
+    'available', greatest(0, least(3, greatest(0, earned + bonus - caught - (case when missed then 1 else 0 end)) + free) - used))
   from s;
 $$;
 

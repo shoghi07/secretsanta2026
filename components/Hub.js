@@ -97,7 +97,7 @@ export default function Hub({ code, onSignOut }) {
         </div>
       ) : null}
 
-      {night ? <MysteryNight g={g} /> : null}
+      {night ? <MysteryNight g={g} /> : <FreeStamp g={g} />}
 
       <Dossier g={g} busy={busy} onOpen={() => act(() => api.openDossier(code))} />
 
@@ -315,13 +315,46 @@ const ALBUM = [
   { bg: "#4f7ea3", edge: "#f7f0e1", icon: "M20 8 a14 14 0 1 0 0.1 0 Z M20 14 v20 M10 24 h20" },
 ];
 
+// HQ's free stamp: says it's there, and what to do to spend it. Gone once it's spent.
+function FreeStamp({ g }) {
+  const c = g.credits || {};
+  if (!c.free || (g.target && c.available < 1)) return null;
+  return (
+    <Card airmail blue>
+      <div className="flex items-start gap-4">
+        <Stamp edge={ALBUM[0].edge} bg={ALBUM[0].bg} rotate={-4} value="Free" className="h-[76px] w-[60px] shrink-0 text-snow">
+          <svg viewBox="0 0 40 50" className="h-full w-full p-2" aria-hidden>
+            <path d={ALBUM[0].icon} fill="none" stroke="#f7f0e1" strokeWidth="3" strokeLinejoin="round" />
+          </svg>
+        </Stamp>
+        <div className="min-w-0 flex-1">
+          <Kicker>Special delivery from HQ</Kicker>
+          <h2 className="mt-1 font-display text-2xl font-bold">A free stamp for every agent</h2>
+          <p className="mt-2 text-sm text-ink-soft">
+            {g.target
+              ? "Stick it on one of your target's wishes to see exactly what they asked for."
+              : g.opened
+                ? "It's saved for you. Name your target, then use it to see exactly what they asked for."
+                : "It's saved for you. Open your dossier and name your target, then use it to see exactly what they asked for."}
+          </p>
+          {g.target ? (
+            <Button className="mt-4" onClick={() => document.getElementById("wishlist")?.scrollIntoView({ block: "start" })}>
+              Choose a wish
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 function Target({ g, busy, onUnlock }) {
   const t = g.target;
   const c = g.credits || {};
   return (
     <Card airmail>
       <Kicker>Intel on {t.name}</Kicker>
-      <h2 className="mt-1 font-display text-2xl font-bold">Their postcard to Santa</h2>
+      <h2 id="wishlist" className="mt-1 scroll-mt-6 font-display text-2xl font-bold">Their postcard to Santa</h2>
       <p className="mt-2 text-sm text-ink-soft">
         You can read the vague hints. Each stamp reveals one exact wish. Earn stamps with approved missions, plus a bonus one for naming your target on the first try. Buying from the list is optional.
       </p>
@@ -331,6 +364,7 @@ function Target({ g, busy, onUnlock }) {
         </span>
         <span className="rounded-full bg-ink/10 px-3 py-1">{c.earned} from missions</span>
         {c.bonus ? <span className="rounded-full bg-gold/25 px-3 py-1">+1 for a first-try guess</span> : null}
+        {c.free ? <span className="rounded-full bg-gold/25 px-3 py-1">+1 from HQ</span> : null}
         {c.caught ? <span className="rounded-full bg-berry/15 px-3 py-1 text-berry-deep">Caught {c.caught}×</span> : null}
         {c.missed ? <span className="rounded-full bg-berry/15 px-3 py-1 text-berry-deep">−1 for missed guesses</span> : null}
       </div>
