@@ -170,7 +170,8 @@ returns jsonb language sql security definer set search_path = public as $$
   select coalesce(jsonb_object_agg(key, value), '{}'::jsonb) from settings where key <> 'admin_pin_hash';
 $$;
 
--- Credits: one per approved mission, minus times caught, and a wrong second guess costs one.
+-- Credits: one per approved mission, plus a bonus for naming the target on the first guess,
+-- minus times caught, and a wrong second guess costs one. Capped at three, one per wish.
 create or replace function public._credits(p_santa uuid)
 returns jsonb language sql security definer set search_path = public as $$
   with s as (
@@ -178,10 +179,13 @@ returns jsonb language sql security definer set search_path = public as $$
       (select count(*) from mission_submissions where santa_id = p_santa and status = 'approved') as earned,
       coalesce((select caught from penalties where santa_id = p_santa), 0) as caught,
       (select count(*) from guesses where santa_id = p_santa and not correct) >= 2 as missed,
+      case when exists (select 1 from guesses where santa_id = p_santa and correct)
+            and not exists (select 1 from guesses where santa_id = p_santa and not correct)
+           then 1 else 0 end as bonus,
       (select count(*) from unlocks where santa_id = p_santa) as used
   )
-  select jsonb_build_object('earned', earned, 'caught', caught, 'missed', missed, 'used', used,
-    'available', greatest(0, least(3, earned - caught - (case when missed then 1 else 0 end)) - used))
+  select jsonb_build_object('earned', earned, 'bonus', bonus, 'caught', caught, 'missed', missed, 'used', used,
+    'available', greatest(0, least(3, earned + bonus - caught - (case when missed then 1 else 0 end)) - used))
   from s;
 $$;
 
