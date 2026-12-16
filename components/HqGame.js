@@ -175,6 +175,7 @@ export function Game({ settings, game, busy, act }) {
           {[
             ["level3_released", "Release final clues", "Everyone sees their Level 3 clue."],
             ["guess_open", "Open guessing", "Agents can name their target (two tries)."],
+            ["free_stamp", "Free stamp for everyone", "Every agent gets one stamp, with a notice on their page. Once it's on, leave it on."],
             ["reveal_santas", "Reveal Santas", "Everyone sees who their Santa was. Save this for the end of Mystery Night."],
           ].map(([k, label, help]) => (
             <div key={k} className="flex items-center justify-between gap-3 rounded-md border border-ink/10 p-3">
@@ -245,7 +246,7 @@ export function Game({ settings, game, busy, act }) {
                 <td className="py-2">{s.opened ? "Opened" : "—"}</td>
                 <td className="py-2">{s.solved ? "Identified" : s.wrong >= 2 ? "Revealed" : s.wrong ? "1 miss" : "—"}</td>
                 <td className="py-2">
-                  {s.credits?.used || 0}/{(s.credits?.earned || 0) + (s.credits?.bonus || 0)} used
+                  {s.credits?.used || 0}/{(s.credits?.earned || 0) + (s.credits?.bonus || 0) + (s.credits?.free || 0)} used
                 </td>
                 <td className="py-2">
                   <span className="mr-2">{s.credits?.caught || 0}</span>

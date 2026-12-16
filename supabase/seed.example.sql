@@ -11,6 +11,7 @@ insert into public.settings(key, value) values
   ('phase', 'intake'),
   ('level3_released', 'false'),
   ('guess_open', 'false'),
+  ('free_stamp', 'false'),
   ('reveal_santas', 'false');
 
 -- name, team, informant section optional?
