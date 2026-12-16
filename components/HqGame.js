@@ -245,7 +245,7 @@ export function Game({ settings, game, busy, act }) {
                 <td className="py-2">{s.opened ? "Opened" : "—"}</td>
                 <td className="py-2">{s.solved ? "Identified" : s.wrong >= 2 ? "Revealed" : s.wrong ? "1 miss" : "—"}</td>
                 <td className="py-2">
-                  {s.credits?.used}/{s.credits?.earned} used
+                  {s.credits?.used || 0}/{(s.credits?.earned || 0) + (s.credits?.bonus || 0)} used
                 </td>
                 <td className="py-2">
                   <span className="mr-2">{s.credits?.caught || 0}</span>

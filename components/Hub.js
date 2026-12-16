@@ -270,7 +270,7 @@ function Identify({ g, busy, onGuess }) {
         <>
           <p className="mt-2 text-sm text-ink-soft">
             {q.wrong === 0
-              ? "You get two tries. Miss the first and HQ sends you the final clue."
+              ? "You get two tries. Get it right first time and you earn a bonus stamp. Miss, and HQ sends you the final clue."
               : "Not quite. Your final clue is now unlocked above. One try left."}
           </p>
           <div className="mt-4 flex items-end gap-3 border-b border-ink/30 pb-1">
@@ -323,13 +323,14 @@ function Target({ g, busy, onUnlock }) {
       <Kicker>Intel on {t.name}</Kicker>
       <h2 className="mt-1 font-display text-2xl font-bold">Their postcard to Santa</h2>
       <p className="mt-2 text-sm text-ink-soft">
-        You can read the vague hints. Each approved mission earns a stamp, and each stamp reveals one exact wish. Buying from the list is optional.
+        You can read the vague hints. Each stamp reveals one exact wish. Earn stamps with approved missions, plus a bonus one for naming your target on the first try. Buying from the list is optional.
       </p>
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full bg-pine px-3 py-1 font-semibold text-snow">
           {c.available} stamp{c.available === 1 ? "" : "s"} to spend
         </span>
-        <span className="rounded-full bg-ink/10 px-3 py-1">{c.earned} earned</span>
+        <span className="rounded-full bg-ink/10 px-3 py-1">{c.earned} from missions</span>
+        {c.bonus ? <span className="rounded-full bg-gold/25 px-3 py-1">+1 for a first-try guess</span> : null}
         {c.caught ? <span className="rounded-full bg-berry/15 px-3 py-1 text-berry-deep">Caught {c.caught}×</span> : null}
         {c.missed ? <span className="rounded-full bg-berry/15 px-3 py-1 text-berry-deep">−1 for missed guesses</span> : null}
       </div>
