@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { flushSync } from "react-dom";
 import { api, clearSession, readSession, saveSession } from "@/lib/api";
 import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS, TEAM_GIFT_KEY, answeredIntel } from "@/lib/questions";
 import { Button, Card, ErrorNote, Masthead, Postmark, Shell } from "@/components/ui";
@@ -28,7 +27,7 @@ export default function HQ() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState("Agents");
-  const [sheet, setSheet] = useState("cards");
+  const [labels, setLabels] = useState(false);
 
   async function load(p) {
     setBusy(true);
@@ -64,12 +63,6 @@ export default function HQ() {
     } finally {
       setBusy(false);
     }
-  }
-
-  // Only the chosen sheet is on the page when the print dialog opens.
-  function print(which) {
-    flushSync(() => setSheet(which));
-    window.print();
   }
 
   const gameAct = {
@@ -112,6 +105,7 @@ export default function HQ() {
   }
 
   const people = data.participants || [];
+  if (labels) return <LabelSheet people={people} settings={data.settings || {}} onBack={() => setLabels(false)} />;
   const counts = people.reduce((acc, p) => ((acc[statusOf(p)] = (acc[statusOf(p)] || 0) + 1), acc), {});
 
   return (
@@ -159,7 +153,7 @@ export default function HQ() {
 
         <ErrorNote>{error}</ErrorNote>
 
-        {tab === "Agents" && <Agents people={people} onPrint={print} />}
+        {tab === "Agents" && <Agents people={people} onLabels={() => setLabels(true)} />}
         {tab === "Responses" && <Responses data={data} />}
         {tab === "Informants" && (
           <Informants people={people} reports={data.reports || []} busy={busy} onShuffle={() => run(() => api.hqAssignTargets(pin))} />
@@ -184,16 +178,12 @@ export default function HQ() {
         </div>
       </div>
 
-      {sheet === "labels" ? (
-        <PrintLabels people={people} settings={data.settings || {}} />
-      ) : (
-        <PrintCards people={people} settings={data.settings || {}} />
-      )}
+      <PrintCards people={people} settings={data.settings || {}} />
     </Shell>
   );
 }
 
-function Agents({ people, onPrint }) {
+function Agents({ people, onLabels }) {
   const [copied, setCopied] = useState("");
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   return (
@@ -204,11 +194,11 @@ function Agents({ people, onPrint }) {
           <p className="text-sm text-ink-soft">Hand each person their code in an envelope with the link {origin || "to this app"}.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="light" onClick={() => onPrint("cards")}>
+          <Button variant="light" onClick={() => window.print()}>
             Print code cards
           </Button>
-          <Button variant="dark" onClick={() => onPrint("labels")}>
-            Print gift labels
+          <Button variant="dark" onClick={onLabels}>
+            Gift labels
           </Button>
         </div>
       </div>
@@ -536,43 +526,64 @@ function CodeCard({ agent, host, deadline }) {
 
 // Gift labels: every tag on one A4 sheet, black ink only. Sorted by tag, so the order says nothing
 // about who is who. Each agent gets the full sheet, which keeps the pairings secret.
-function PrintLabels({ people, settings }) {
+// The sheet is a page of its own, shown on screen first: what you see is what prints.
+function LabelSheet({ people, settings, onBack }) {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+  async function print() {
+    await document.fonts?.ready;
+    window.print();
+  }
   const tags = people.map((p) => p.gift_tag).filter(Boolean).sort();
   // Day and time only: the setting can also hold the venue, which stays off the labels.
   const when = (settings.mystery_night || "").match(/^.*?\d{1,2}([:.]\d{2})?\s*[ap]m/i)?.[0];
   return (
-    <div className="hidden text-black print:block">
+    <div className="min-h-dvh overflow-x-auto bg-[#d9d4c7] px-4 py-6 text-black print:min-h-0 print:overflow-visible print:bg-white print:p-0">
+      <div className="no-print mx-auto mb-5 flex max-w-[210mm] flex-wrap items-center gap-3">
+        <Button variant="light" onClick={onBack}>
+          Back to HQ
+        </Button>
+        <Button variant="dark" onClick={print}>
+          Print this sheet
+        </Button>
+        <p className="text-sm">
+          Print {people.length} copies on A4, at 100% scale. Give everyone the whole sheet.
+        </p>
+      </div>
       {/* 10mm on every side: 2 x 94 + 2 = 190mm across, 6 x 44.5 + 5 x 2 = 277mm down. The sheet sets
           its own margins, which also leaves the browser no room for its date and web address. */}
       <style>{"@page { size: A4 portrait; margin: 0; }"}</style>
-      <div className="ml-[10mm] grid grid-cols-[94mm_94mm] auto-rows-[44.5mm] gap-[2mm] pt-[10mm]">
-        <div className="flex flex-col justify-center px-[4mm]">
-          <p className="font-display text-[15pt] font-black leading-none">Label your gift</p>
-          <ol className="mt-[2mm] list-decimal pl-[4.5mm] text-[8.5pt] leading-[1.4]">
-            <li>Find the tag shown on your page, under your target's wishlist.</li>
-            <li>Cut out that label and stick it on the wrapped gift.</li>
-            <li>Add no names, theirs or yours.</li>
-            <li>Tear up the rest of this sheet, so nobody sees which one is missing.</li>
-          </ol>
-        </div>
-        {tags.map((tag, i) => (
-          <div key={tag} className="relative overflow-hidden border border-dashed border-black">
-            <div className="flex h-full flex-col justify-center pl-[5mm]">
-              <p className="font-type text-[7pt] uppercase tracking-[0.2em]">North Pole Post Office</p>
-              <p className="mt-[2.5mm] whitespace-nowrap font-type text-[25pt] leading-none tracking-[0.06em]">{tag}</p>
-              <p className="mt-[2.5mm] font-type text-[7.5pt] leading-[1.35]">
-                Do not open before Mystery Night
-                {when ? (
-                  <>
-                    <br />
-                    {when}
-                  </>
-                ) : null}
-              </p>
-            </div>
-            <PastedStamp i={i} />
+      <div className="mx-auto h-[297mm] w-[210mm] bg-white pl-[10mm] pt-[10mm] shadow-xl print:mx-0 print:h-auto print:shadow-none">
+        <div className="grid grid-cols-[94mm_94mm] auto-rows-[44.5mm] gap-[2mm]">
+          <div className="flex flex-col justify-center px-[4mm]">
+            <p className="font-display text-[15pt] font-black leading-none">Label your gift</p>
+            <ol className="mt-[2mm] list-decimal pl-[4.5mm] text-[8.5pt] leading-[1.4]">
+              <li>Find the tag shown on your page, under your target's wishlist.</li>
+              <li>Cut out that label and stick it on the wrapped gift.</li>
+              <li>Add no names, theirs or yours.</li>
+              <li>Tear up the rest of this sheet, so nobody sees which one is missing.</li>
+            </ol>
           </div>
-        ))}
+          {tags.map((tag, i) => (
+            <div key={tag} className="relative overflow-hidden border border-dashed border-black">
+              <div className="flex h-full flex-col justify-center pl-[5mm]">
+                <p className="font-type text-[7pt] uppercase tracking-[0.2em]">North Pole Post Office</p>
+                <p className="mt-[2.5mm] whitespace-nowrap font-type text-[25pt] leading-none tracking-[0.06em]">{tag}</p>
+                <p className="mt-[2.5mm] font-type text-[7.5pt] leading-[1.35]">
+                  Do not open before Mystery Night
+                  {when ? (
+                    <>
+                      <br />
+                      {when}
+                    </>
+                  ) : null}
+                </p>
+              </div>
+              <PastedStamp i={i} />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
