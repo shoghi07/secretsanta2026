@@ -406,6 +406,7 @@ textarea.field {
 }
 
 @media print {
+  html,
   body {
     background: white !important;
   }
@@ -413,5 +414,10 @@ textarea.field {
   .no-print,
   .scene {
     display: none !important;
+  }
+  /* Screen padding would shift the sheets and add a blank page */
+  main {
+    max-width: none !important;
+    padding: 0 !important;
   }
 }

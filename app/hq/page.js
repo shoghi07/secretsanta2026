@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { api, clearSession, readSession, saveSession } from "@/lib/api";
 import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS, TEAM_GIFT_KEY, answeredIntel } from "@/lib/questions";
 import { Button, Card, ErrorNote, Masthead, Postmark, Shell } from "@/components/ui";
@@ -27,6 +28,7 @@ export default function HQ() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState("Agents");
+  const [sheet, setSheet] = useState("cards");
 
   async function load(p) {
     setBusy(true);
@@ -62,6 +64,12 @@ export default function HQ() {
     } finally {
       setBusy(false);
     }
+  }
+
+  // Only the chosen sheet is on the page when the print dialog opens.
+  function print(which) {
+    flushSync(() => setSheet(which));
+    window.print();
   }
 
   const gameAct = {
@@ -151,7 +159,7 @@ export default function HQ() {
 
         <ErrorNote>{error}</ErrorNote>
 
-        {tab === "Agents" && <Agents people={people} />}
+        {tab === "Agents" && <Agents people={people} onPrint={print} />}
         {tab === "Responses" && <Responses data={data} />}
         {tab === "Informants" && (
           <Informants people={people} reports={data.reports || []} busy={busy} onShuffle={() => run(() => api.hqAssignTargets(pin))} />
@@ -176,12 +184,16 @@ export default function HQ() {
         </div>
       </div>
 
-      <PrintCards people={people} settings={data.settings || {}} />
+      {sheet === "labels" ? (
+        <PrintLabels people={people} settings={data.settings || {}} />
+      ) : (
+        <PrintCards people={people} settings={data.settings || {}} />
+      )}
     </Shell>
   );
 }
 
-function Agents({ people }) {
+function Agents({ people, onPrint }) {
   const [copied, setCopied] = useState("");
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   return (
@@ -191,10 +203,19 @@ function Agents({ people }) {
           <h2 className="font-display text-2xl font-bold">Agents and codes</h2>
           <p className="text-sm text-ink-soft">Hand each person their code in an envelope with the link {origin || "to this app"}.</p>
         </div>
-        <Button variant="dark" onClick={() => window.print()}>
-          Print code cards
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="light" onClick={() => onPrint("cards")}>
+            Print code cards
+          </Button>
+          <Button variant="dark" onClick={() => onPrint("labels")}>
+            Print gift labels
+          </Button>
+        </div>
       </div>
+      <p className="mb-4 text-sm text-ink-soft">
+        Gift labels fit on one A4 sheet. Print {people.length} copies and give everyone the whole sheet. They cut out the tag shown on their page
+        and bin the rest, so nobody learns who has whom.
+      </p>
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead className="font-type text-[11px] uppercase tracking-[0.15em] text-ink-soft">
           <tr className="border-b border-ink/15">
@@ -508,6 +529,172 @@ function CodeCard({ agent, host, deadline }) {
             <p>Keep this card secret. Your code also claims your gift.</p>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Gift labels: every tag on one A4 sheet, black ink only. Sorted by tag, so the order says nothing
+// about who is who. Each agent gets the full sheet, which keeps the pairings secret.
+function PrintLabels({ people, settings }) {
+  const tags = people.map((p) => p.gift_tag).filter(Boolean).sort();
+  // Day and time only: the setting can also hold the venue, which stays off the labels.
+  const when = (settings.mystery_night || "").match(/^.*?\d{1,2}([:.]\d{2})?\s*[ap]m/i)?.[0];
+  return (
+    <div className="hidden text-black print:block">
+      {/* 10mm on every side: 2 x 94 + 2 = 190mm across, 6 x 44.5 + 5 x 2 = 277mm down. The sheet sets
+          its own margins, which also leaves the browser no room for its date and web address. */}
+      <style>{"@page { size: A4 portrait; margin: 0; }"}</style>
+      <div className="ml-[10mm] grid grid-cols-[94mm_94mm] auto-rows-[44.5mm] gap-[2mm] pt-[10mm]">
+        <div className="flex flex-col justify-center px-[4mm]">
+          <p className="font-display text-[15pt] font-black leading-none">Label your gift</p>
+          <ol className="mt-[2mm] list-decimal pl-[4.5mm] text-[8.5pt] leading-[1.4]">
+            <li>Find the tag shown on your page, under your target's wishlist.</li>
+            <li>Cut out that label and stick it on the wrapped gift.</li>
+            <li>Add no names, theirs or yours.</li>
+            <li>Tear up the rest of this sheet, so nobody sees which one is missing.</li>
+          </ol>
+        </div>
+        {tags.map((tag, i) => (
+          <div key={tag} className="relative overflow-hidden border border-dashed border-black">
+            <div className="flex h-full flex-col justify-center pl-[5mm]">
+              <p className="font-type text-[7pt] uppercase tracking-[0.2em]">North Pole Post Office</p>
+              <p className="mt-[2.5mm] whitespace-nowrap font-type text-[25pt] leading-none tracking-[0.06em]">{tag}</p>
+              <p className="mt-[2.5mm] font-type text-[7.5pt] leading-[1.35]">
+                Do not open before Mystery Night
+                {when ? (
+                  <>
+                    <br />
+                    {when}
+                  </>
+                ) : null}
+              </p>
+            </div>
+            <PastedStamp i={i} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Eleven stamp drawings, one per label. Each is centred on 30,36 in a 60 by 72 stamp.
+const STAMP_ART = {
+  tree: (
+    <>
+      <path d="M30 17 L40 31 H35.5 L44 43 H37 L45 55 H15 L23 43 H16 L24.5 31 H20 Z" />
+      <path d="M27 55 v5 h6 v-5 M24 36 q6 4 12 0 M22 49 q8 5 16 0" />
+    </>
+  ),
+  bauble: (
+    <>
+      <circle cx="30" cy="41" r="14" />
+      <path d="M26.5 27.5 v-4 h7 v4 M30 23.5 v-2 a3 3 0 1 1 3 -3 M16.5 37 q13.5 6 27 0 M16.5 45 q13.5 6 27 0 M20 41.5 l3 3 3 -2 4 3 4 -3 3 2 3 -3" />
+    </>
+  ),
+  cane: (
+    <>
+      <path d="M22 58 V28 a10 10 0 0 1 20 0 v3 h-6 v-3 a4 4 0 0 0 -8 0 v30 Z" />
+      <path d="M22 52 l6 -5 M22 44 l6 -5 M22 36 l6 -5 M23 25 l6 2 M31 18 l1 6 M41 24 l-5 3" />
+    </>
+  ),
+  star: (
+    <>
+      <path d="M30 17 L35 30.5 L49 31 L38 40 L42 54 L30 46 L18 54 L22 40 L11 31 L25 30.5 Z" />
+      <path d="M30 17 V46 M49 31 L30 37 L11 31 M42 54 L30 37 L18 54" strokeWidth="0.7" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M15 50 q5 -4 5 -14 q0 -12 10 -13 q10 1 10 13 q0 10 5 14 Z" />
+      <path d="M26.5 50 a3.5 4.5 0 0 0 7 0 M30 23 v-3 M30 20 q-9 -6 -10 0 q1 5 10 0 q9 -6 10 0 q-1 5 -10 0 M20 41 h20" />
+    </>
+  ),
+  mitten: (
+    <>
+      <path d="M20 47 V29 a9 9 0 0 1 18 0 v7 q3 -7 7 -5 q3 2 0 7 l-6 9 Z" />
+      <path d="M18.5 47 h22 v9 h-22 Z M23 47 v9 M27.5 47 v9 M32 47 v9 M36.5 47 v9 M29 28 v10 M24 33 h10 M25.5 29.5 l7 7 M32.5 29.5 l-7 7" />
+    </>
+  ),
+  gift: (
+    <g transform="translate(0 -3)">
+      <path d="M15 36 h30 v21 h-30 Z M13 29 h34 v7 h-34 Z M27 29 v28 M33 29 v28" />
+      <path d="M30 29 q-13 -3 -11 -9 q4 -5 11 9 q7 -14 11 -9 q2 6 -11 9" />
+    </g>
+  ),
+  snowman: (
+    <>
+      <circle cx="30" cy="48" r="10.5" />
+      <circle cx="30" cy="31" r="7" />
+      <path d="M22 25 h16 M25 25 v-8 h10 v8 M30 31 l7 1.5 l-7 1 M20 45 l-7 -6 M40 45 l7 -6 M24 37 q6 3 12 0" />
+      <path d="M27.5 29 h.1 M32.5 29 h.1 M30 44 h.1 M30 49 h.1 M30 54 h.1" strokeWidth="2.2" />
+    </>
+  ),
+  candle: (
+    <>
+      <path d="M25 31 h10 v21 h-10 Z M30 31 v-3 M30 28 q-6 -5 0 -12 q6 7 0 12 M25 36 q3 4 5 0 q2 5 5 0" />
+      <path d="M14 52 h32 q-2 6 -8 6 h-16 q-6 0 -8 -6 Z M20 20 l-3 -2 M40 20 l3 -2 M19 27 h-4 M41 27 h4" />
+    </>
+  ),
+  flake: (
+    <path d="M30 17 v38 M13.5 26.5 l33 19 M46.5 26.5 l-33 19 M25 20 l5 5 5 -5 M25 52 l5 -5 5 5 M14 33 l7 -2 -2 -7 M46 39 l-7 2 2 7 M46 33 l-7 -2 2 -7 M14 39 l7 2 -2 7" />
+  ),
+  stocking: (
+    <>
+      <path d="M23 27 h15 v17 q0 5 -5 8 l-7 4 q-8 4 -11 -2 q-2 -5 4 -8 l4 -3 Z" />
+      <path d="M21 19 h19 v8 h-19 Z M38 40 q-7 1 -7 12 M16 49 q5 1 6 8 M40 19 q5 -1 3 5" />
+    </>
+  ),
+};
+
+// Set by hand so no two look alike: drawing, value, tilt, nudge in mm, and whether it prints reversed.
+const PASTED = [
+  { art: "tree", value: "11", tilt: 6, x: 0, y: -1.5 },
+  { art: "bauble", value: "25", tilt: -4, x: -2, y: 2 },
+  { art: "cane", value: "5", tilt: 9, x: 1, y: 1, dark: true },
+  { art: "star", value: "24", tilt: -8, x: -1, y: -2 },
+  { art: "bell", value: "12", tilt: 2.5, x: 1.5, y: 3 },
+  { art: "mitten", value: "8", tilt: -11, x: -2.5, y: 0 },
+  { art: "gift", value: "50", tilt: 5, x: 0.5, y: -3, dark: true },
+  { art: "snowman", value: "3", tilt: -2, x: 1, y: 2 },
+  { art: "candle", value: "20", tilt: 11, x: -1.5, y: 1 },
+  { art: "flake", value: "10", tilt: -6, x: 1.5, y: -1, dark: true },
+  { art: "stocking", value: "6", tilt: 3.5, x: -1, y: 2.5 },
+];
+
+// A stamp stuck on by hand, with the postmark landing where it lands.
+function PastedStamp({ i }) {
+  const { art, value, tilt, x, y, dark } = PASTED[i % PASTED.length];
+  const ink = dark ? "#fff" : "#000";
+  return (
+    <div className="absolute right-[7mm] top-[10mm]" style={{ transform: `translate(${x}mm, ${y}mm)` }}>
+      <svg
+        viewBox="0 0 60 72"
+        aria-hidden
+        style={{
+          width: "19mm",
+          height: "22.8mm",
+          transform: `rotate(${tilt}deg)`,
+          printColorAdjust: "exact",
+          WebkitPrintColorAdjust: "exact",
+        }}
+      >
+        <rect x="3" y="3" width="54" height="66" fill="#fff" stroke="#000" strokeWidth="2.6" strokeDasharray="0 4.4" strokeLinecap="round" />
+        <rect x="7" y="7" width="46" height="58" fill={dark ? "#000" : "#fff"} stroke="#000" strokeWidth="1" />
+        <g fill="none" stroke={ink} strokeWidth="1.2" strokeLinejoin="round" strokeLinecap="round">
+          {STAMP_ART[art]}
+        </g>
+        <g fill={ink} fontFamily="Special Elite, monospace">
+          <text x="10" y="14.5" fontSize="6">
+            NP
+          </text>
+          <text x="50" y="62.5" textAnchor="end" fontSize="7">
+            {value}
+          </text>
+        </g>
+      </svg>
+      <div className="absolute left-[-13mm]" style={{ top: `${((i * 5) % 9) - 1}mm`, transform: `rotate(${((i * 7) % 24) - 12}deg)` }}>
+        <Postmark color="#000" size={46} />
       </div>
     </div>
   );

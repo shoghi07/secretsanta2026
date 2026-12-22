@@ -86,7 +86,7 @@ export function Shell({ children, wide = false, layout = "inner", calm = false, 
       >
         <TopBar />
         {children}
-        <div className="mt-8 flex justify-center">
+        <div className="no-print mt-8 flex justify-center">
           <ShakeToggle />
         </div>
       </main>
