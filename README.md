@@ -6,7 +6,7 @@ A Christmas-themed detective game for the studio's Secret Santa. Everyone is a S
 
 - `/` – agents enter the secret code from their envelope
 - `/mission` – during intake: your file, an informant report on two teammates, and a three-item wishlist. Once HQ moves the phase on: the game hub (sealed dossier, guessing, wishlist hints and unlocks, missions, claim tag)
-- `/hq` – organisers only (PIN): codes, printable code cards, progress, responses, informant targets, dossier writing, the draw, signals, missions and mission reviews, settings and CSV export
+- `/hq` – organisers only (PIN): codes, printable code cards, progress, responses, informant targets, dossier writing, the draw, signals, missions and mission reviews, badge voting, settings and CSV export
 
 ## How it works
 
