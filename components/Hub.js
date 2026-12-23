@@ -6,6 +6,7 @@ import { foundLetters, LETTER_SPOTS, setScene } from "@/lib/eggs";
 import { play, setTrack } from "@/lib/sound";
 import { AutoTextarea, Button, Card, ErrorNote, HiddenStamp, Postmark, Stamp } from "@/components/ui";
 import { WaxSeal } from "@/components/art";
+import { BadgeResults, BadgeVote } from "@/components/BadgeVote";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -97,7 +98,11 @@ export default function Hub({ code, onSignOut }) {
         </div>
       ) : null}
 
+      {s.badges_open === "true" ? <BadgeVote code={code} ownTag={g.target?.gift_tag} /> : null}
+
       {night ? <MysteryNight g={g} /> : <FreeStamp g={g} />}
+
+      {s.reveal_badges === "true" ? <BadgeResults code={code} g={g} /> : null}
 
       <Dossier g={g} busy={busy} onOpen={() => act(() => api.openDossier(code))} />
 

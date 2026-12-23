@@ -176,6 +176,7 @@ export function Game({ settings, game, busy, act }) {
             ["level3_released", "Release final clues", "Everyone sees their Level 3 clue."],
             ["guess_open", "Open guessing", "Agents can name their target (two tries)."],
             ["free_stamp", "Free stamp for everyone", "Every agent gets one stamp, with a notice on their page. Once it's on, leave it on."],
+            ["reveal_badges", "Reveal badges", "Everyone sees which gift won each badge, by gift tag. Save the results in Badges first."],
             ["reveal_santas", "Reveal Santas", "Everyone sees who their Santa was. Save this for the end of Mystery Night."],
           ].map(([k, label, help]) => (
             <div key={k} className="flex items-center justify-between gap-3 rounded-md border border-ink/10 p-3">

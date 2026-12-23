@@ -5,8 +5,9 @@ import { api, clearSession, readSession, saveSession } from "@/lib/api";
 import { ABOUT_QUESTIONS, INFORMANT_QUESTIONS, TEAM_GIFT_KEY, answeredIntel } from "@/lib/questions";
 import { Button, Card, ErrorNote, Masthead, Postmark, Shell } from "@/components/ui";
 import { Dossiers, Game } from "@/components/HqGame";
+import { Badges } from "@/components/HqBadges";
 
-const TABS = ["Agents", "Responses", "Informants", "Dossiers", "Game", "Settings"];
+const TABS = ["Agents", "Responses", "Informants", "Dossiers", "Game", "Badges", "Settings"];
 
 function statusOf(p) {
   if (p.submitted_at) return "filed";
@@ -162,6 +163,16 @@ export default function HQ() {
           <Dossiers overview={data} game={game} busy={busy} onSave={(name, d) => run(() => api.hqSaveDossier(pin, name, d), "game")} />
         )}
         {tab === "Game" && <Game settings={data.settings || {}} game={game} busy={busy} act={gameAct} />}
+        {tab === "Badges" && (
+          <Badges
+            pin={pin}
+            open={data.settings?.badges_open === "true"}
+            shown={data.settings?.reveal_badges === "true"}
+            busy={busy}
+            onReveal={(on) => run(() => api.hqSetSetting(pin, "reveal_badges", on ? "true" : "false"))}
+            onOpen={(on) => run(() => api.hqSetSetting(pin, "badges_open", on ? "true" : "false"))}
+          />
+        )}
         {tab === "Settings" && <Settings settings={data.settings || {}} busy={busy} onSave={(k, v) => run(() => api.hqSetSetting(pin, k, v))} />}
 
         <div className="mt-10 text-center">
